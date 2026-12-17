@@ -75,6 +75,7 @@ export default function LibraryNotes() {
   const [flip, setFlip] = useState<FlipDirection>(null);
   const [actionError, setActionError] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [pageInput, setPageInput] = useState("");
   const touchStartX = useRef<number | null>(null);
   const navListRef = useRef<HTMLOListElement>(null);
 
@@ -85,11 +86,24 @@ export default function LibraryNotes() {
   const pageIndex = requestedIndex >= 0 ? requestedIndex : records.length - 1;
   const current = records[pageIndex];
 
+  useEffect(() => {
+    setPageInput(String(pageIndex + 1));
+  }, [pageIndex, records.length]);
+
   function goTo(index: number) {
     const target = records[index];
     if (!target || index === pageIndex) return;
     setFlip(index > pageIndex ? "next" : "prev");
     setCurrentId(target.readingLogId);
+  }
+
+  function goToEnteredPage() {
+    const pageNumber = Number(pageInput);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > records.length) {
+      setPageInput(String(pageIndex + 1));
+      return;
+    }
+    goTo(pageNumber - 1);
   }
 
   // 키보드 ← → 로 장을 넘깁니다 (입력칸에 있을 때는 제외).
@@ -169,7 +183,21 @@ export default function LibraryNotes() {
               />
               <nav className="notebook-pager" aria-label="수첩 넘기기">
                 <button type="button" onClick={() => goTo(pageIndex - 1)} disabled={pageIndex <= 0}><Icon n="chl" s={18} /> 이전 장</button>
-                <span>{pageIndex + 1} / {records.length}</span>
+                <label className="notebook-page-jump">
+                  <input
+                    aria-label="이동할 페이지 번호"
+                    inputMode="numeric"
+                    type="number"
+                    min={1}
+                    max={records.length}
+                    value={pageInput}
+                    onChange={(event) => setPageInput(event.target.value)}
+                    onKeyDown={(event) => { if (event.key === "Enter") goToEnteredPage(); }}
+                    onBlur={goToEnteredPage}
+                  />
+                  <span>/ {records.length}</span>
+                  <button type="button" onClick={goToEnteredPage}>이동</button>
+                </label>
                 <button type="button" onClick={() => goTo(pageIndex + 1)} disabled={pageIndex >= records.length - 1}>다음 장 <Icon n="chr" s={18} /></button>
               </nav>
             </div>
