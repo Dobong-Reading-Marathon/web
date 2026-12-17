@@ -94,6 +94,18 @@ function UserHeader({ active }: { active: UserNav }) {
 
 export function PlainHeader() {
   const { pathname } = useLocation();
+  const [contentZoom, setContentZoom] = useState(() => {
+    const saved = Number(localStorage.getItem("content-zoom"));
+    return saved === 1 || saved === 2 ? saved : 0;
+  });
+
+  useEffect(() => {
+    document.body.classList.toggle("content-zoomed", contentZoom > 0);
+    document.body.classList.toggle("content-zoomed-more", contentZoom > 1);
+    localStorage.setItem("content-zoom", String(contentZoom));
+    return () => document.body.classList.remove("content-zoomed", "content-zoomed-more");
+  }, [contentZoom]);
+
   return (
     <header className="site-header">
       <Link className="site-brand" to="/">
@@ -104,6 +116,14 @@ export function PlainHeader() {
         <Link to="/rules">대회 요강</Link>
       </nav>
       <div className="header-actions">
+        <button
+          className="content-zoom-button"
+          type="button"
+          aria-label={`화면 글자 크기: ${["기본", "크게", "더 크게"][contentZoom]}. 누르면 다음 크기로 변경`}
+          onClick={() => setContentZoom((zoom) => (zoom + 1) % 3)}
+        >
+          글자 { ["기본", "크게", "더 크게"][contentZoom] }
+        </button>
         {pathname !== "/login" && <Link className="user-login-button" to="/login">로그인</Link>}
       </div>
     </header>
