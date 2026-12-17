@@ -111,6 +111,9 @@
 .notebook-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto}
 .notebook-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;padding-top:16px;border-top:1px dashed #ddd8c8}
 .notebook-pager span{color:#5d6b64;font-size:13px;font-weight:700}
+.notebook-page-jump{display:inline-flex;align-items:center;gap:6px;color:#5d6b64;font-size:13px;font-weight:700}
+.notebook-page-jump input{width:52px;height:36px;padding:0 6px;border:1px solid #d8dfda;border-radius:9px;color:#2b3e37;font:inherit;text-align:center}
+.notebook-page-jump button{min-height:36px;padding:0 10px}
 .notebook-pager button{display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 14px;border:1px solid #d8dfda;border-radius:999px;background:#fff;color:#2b3e37;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .notebook-pager button:hover:not(:disabled){border-color:#2f7d5f;color:#2f7d5f}
 .notebook-pager button:disabled{opacity:.4;cursor:default}
