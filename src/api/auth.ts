@@ -14,6 +14,7 @@ export interface AuthSession {
 }
 
 export interface SignupRequest {
+  loginId: string;
   name: string;
   phone: string;
   password: string;
@@ -92,8 +93,8 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function login(phone: string, password: string, rememberMe: boolean) {
-  return postJson<AuthSession>("/api/auth/login", { phone, password, rememberMe });
+export function login(loginId: string, password: string, rememberMe: boolean) {
+  return postJson<AuthSession>("/api/auth/login", { loginId, password, rememberMe });
 }
 
 export function signup(payload: SignupRequest) {

@@ -8,7 +8,7 @@ import "./Login.css";
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [phone, setPhone] = useState("");
+  const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [keepSignedIn, setKeepSignedIn] = useState(true);
   const [message, setMessage] = useState("");
@@ -24,15 +24,15 @@ export default function Login() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!phone.trim() || !password) {
-      setMessage("전화번호와 비밀번호를 입력해 주세요.");
+    if (!loginId.trim() || !password) {
+      setMessage("아이디와 비밀번호를 입력해 주세요.");
       return;
     }
 
     setIsSubmitting(true);
     setMessage("");
     try {
-      const session = await login(phone.trim(), password, keepSignedIn);
+      const session = await login(loginId.trim(), password, keepSignedIn);
       storeAuthToken(session.token, keepSignedIn);
       if (session.user.mustChangePassword) {
         window.alert("임시 비밀번호로 로그인했어요. 보안을 위해 새 비밀번호로 변경해 주세요.");
@@ -57,7 +57,7 @@ export default function Login() {
               달려요
             </h1>
             <p>
-              전화번호로 로그인하고, 처음이라면 가입한 뒤 바로 이어서 참가 신청까지 할 수 있어요.
+              아이디로 로그인하고, 처음이라면 가입한 뒤 바로 이어서 참가 신청까지 할 수 있어요.
             </p>
             <Link className="login-rules-button" to="/rules">
               대회 요강 보기
@@ -87,14 +87,14 @@ export default function Login() {
 
             <form className="login-form" onSubmit={handleSubmit}>
               <label className="auth-field">
-                <span>전화번호</span>
+                <span>아이디</span>
                 <input
-                  type="tel"
+                  type="text"
                   autoComplete="username"
-                  placeholder="010-0000-0000"
-                  value={phone}
+                  placeholder="아이디를 입력해 주세요"
+                  value={loginId}
                   onChange={(event) => {
-                    setPhone(event.target.value);
+                    setLoginId(event.target.value);
                     setMessage("");
                   }}
                 />

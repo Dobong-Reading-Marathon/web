@@ -11,6 +11,7 @@ function normalizePhone(value: string) {
 }
 
 function getSignupErrors(values: {
+  loginId: string;
   phone: string;
   name: string;
   password: string;
@@ -19,9 +20,16 @@ function getSignupErrors(values: {
   privacyAgreed: boolean;
 }) {
   const errors: Record<string, string> = {};
+  const normalizedLoginId = values.loginId.trim().toLowerCase();
   const normalizedPhone = normalizePhone(values.phone);
   const trimmedName = values.name.trim();
   const password = values.password;
+
+  if (!/^[a-z][a-z0-9_]{3,19}$/.test(normalizedLoginId)) {
+    errors.loginId = "아이디는 영문으로 시작하는 영문·숫자·밑줄(_) 4~20자로 입력해 주세요.";
+  } else if (/^(root|test|guest|staff|support|help|master|operator|webmaster|null|undefined|api)$/.test(normalizedLoginId) || /^(admin|manager|official|system|dobong|library|librarian)/.test(normalizedLoginId)) {
+    errors.loginId = "사용할 수 없는 아이디예요.";
+  }
 
   if (!/^01[016789]\d{7,8}$/.test(normalizedPhone)) {
     errors.phone = "휴대폰 번호 형식을 확인해 주세요.";
@@ -62,6 +70,7 @@ function getSignupErrors(values: {
 }
 
 export default function Signup() {
+  const [loginId, setLoginId] = useState("");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -103,6 +112,7 @@ export default function Signup() {
     }
 
     const nextErrors = getSignupErrors({
+      loginId,
       phone,
       name,
       password,
@@ -119,6 +129,7 @@ export default function Signup() {
     setIsSubmitting(true);
     try {
       const session = await signup({
+        loginId: loginId.trim().toLowerCase(),
         name: name.trim(),
         phone: normalizePhone(phone),
         password,
@@ -154,7 +165,7 @@ export default function Signup() {
         <section className="signup-hero">
           <div className="signup-hero-copy">
             <h1>회원가입</h1>
-            <p>이름과 전화번호만 있으면 바로 시작할 수 있어요.</p>
+            <p>아이디, 이름, 전화번호를 입력하면 바로 시작할 수 있어요.</p>
           </div>
           <div className="signup-hero-art" aria-hidden="true">
             <span className="signup-building signup-building-back" />
@@ -172,7 +183,26 @@ export default function Signup() {
 
             <form className="signup-form" onSubmit={handleSubmit} noValidate>
               <label className="auth-field">
-                <span>전화번호 <b>필수</b></span>
+                <span>아이디 <b>필수</b></span>
+                <input
+                  type="text"
+                  autoComplete="tel"
+                  maxLength={20}
+                  value={loginId}
+                  onChange={(event) => {
+                    setLoginId(event.target.value);
+                    setErrors((current) => ({ ...current, loginId: "" }));
+                    setMessage("");
+                  }}
+                  aria-invalid={Boolean(errors.loginId)}
+                  aria-describedby={errors.loginId ? "signup-loginid-error" : undefined}
+                />
+                <small className="signup-hint">영문으로 시작하는 영문, 숫자, 밑줄(_) 4~20자</small>
+                {errors.loginId && <small className="signup-error" id="signup-loginid-error">{errors.loginId}</small>}
+              </label>
+
+              <label className="auth-field">
+                <span>전화번호 <b>필수 · 본인 확인 및 비밀번호 안내용</b></span>
                 <input
                   type="tel"
                   autoComplete="username"
@@ -292,7 +322,7 @@ export default function Signup() {
                     <em>필수</em>
                   </span>
                   <small>
-                    수집 항목: 이름, 전화번호, 비밀번호, 대출회원번호(선택)
+                    수집 항목: 아이디, 이름, 전화번호, 비밀번호, 대출회원번호(선택)
                   </small>
                 </span>
               </label>
