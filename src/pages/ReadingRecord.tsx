@@ -83,6 +83,7 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
   const [savedLog, setSavedLog] = useState<ReadingLog | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [pasteMessage, setPasteMessage] = useState("");
   // 수정 화면: 불러온 값(되돌리기용), 불러오는 중, 불러오기 실패, 사서 코멘트
   const [loadedDraft, setLoadedDraft] = useState<Draft | null>(null);
   const [logLoading, setLogLoading] = useState(isEditMode && !invalidEditId);
@@ -465,9 +466,14 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
                 className="record-review-input"
                 value={draft.review}
                 onChange={(event) => updateDraft("review", event.target.value)}
+                onPaste={(event) => {
+                  event.preventDefault();
+                  setPasteMessage("붙여넣기는 사용할 수 없어요. 서평을 직접 입력해 주세요.");
+                }}
                 placeholder="책을 읽고 느낀 점을 적어요"
                 disabled={locked}
               />
+              {pasteMessage && <p className="record-message" role="status">{pasteMessage}</p>}
 
               <div className="record-character-row">
                 <strong>{reviewLength} / {MIN_REVIEW_LENGTH}자</strong>
