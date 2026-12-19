@@ -220,6 +220,8 @@
   overflow: hidden;
   padding: 16px;
   border-radius: 22px;
+  border: 1px solid rgba(20, 35, 31, 0.12);
+  box-shadow: 0 8px 20px rgba(20, 35, 31, 0.16), 0 2px 5px rgba(20, 35, 31, 0.08);
 }
 .home-book-cover > img {
   position: absolute;
