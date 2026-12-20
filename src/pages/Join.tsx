@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Chip from "../components/Chip";
 import Icon from "../components/Icon";
 import Tower from "../components/Tower";
@@ -9,6 +9,7 @@ import { applyForEnrollment, EnrollmentApiError, getCurrentEnrollment, type Curr
 //피그마12_참가신청
 
 export default function Join() {
+  const navigate = useNavigate();
   const { round, loading, error } = useCurrentRound();
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   const [currentEnrollment, setCurrentEnrollment] = useState<CurrentEnrollment | null>(null);
@@ -41,6 +42,12 @@ export default function Join() {
       setSelectedCourseId(courses[0].id);
     }
   }, [courses, currentEnrollment, selectedCourseId]);
+
+  useEffect(() => {
+    if (!currentEnrollment || enrollmentLoading) return;
+    const timeoutId = window.setTimeout(() => navigate("/", { replace: true }), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [currentEnrollment, enrollmentLoading, navigate]);
 
   async function handleApply() {
     if (selectedCourseId === null) return;
@@ -156,9 +163,9 @@ export default function Join() {
                 <b>{selectedCourse?.family ? "가족 구성원 등록 필요" : selectedCourse ? "해당 없음" : "-"}</b>
               </div>
               {currentEnrollment ? (
-                <div className="notice notice--warning">
+                <div className="notice notice--success">
                   <Icon n="lock" s={18} sw={1.8} />
-                  <div><b>이미 참가 신청했어요.</b><br />현재 코스: {formatCourseName(currentEnrollment.course)}</div>
+                  <div><b>{formatCourseName(currentEnrollment.course)} 코스가 확정됐어요.</b><br />3초 후 홈 화면으로 이동합니다.</div>
                 </div>
               ) : round?.applyOpen ? (
                 <button type="button" className="button button--primary button--extra-large is-large" onClick={() => void handleApply()} disabled={loading || enrollmentLoading || applicationLoading || selectedCourseId === null}>
