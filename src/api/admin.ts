@@ -1,7 +1,8 @@
 import { apiFetch } from "./client";
 import type { CurrentRound } from "./currentRound";
 
-export type AdminCompletionStatus = "IN_PROGRESS" | "PENDING_APPROVAL" | "COMPLETED";
+// APPROVAL_EXPECTED: 서평과 대출 권수는 채웠고 쪽수만 모자람 (완주 승인 예정, server #103)
+export type AdminCompletionStatus = "IN_PROGRESS" | "APPROVAL_EXPECTED" | "PENDING_APPROVAL" | "COMPLETED";
 export type AdminLogStatus = "DRAFT" | "SAVED" | "SUBMITTED" | "APPROVED" | "REVISION_REQUESTED";
 export interface ProgressMeasure { current: number; target: number; remaining: number; percent: number }
 export interface AdminProgress {
@@ -64,6 +65,15 @@ export interface AdminEnrollmentBook {
   reviewCounted: boolean;
   logs: AdminReadingLog[];
 }
+/** 대출 권수. 판정 값 = 확인값 + (지금 예상값 - 확인 당시 예상값). 확인 전에는 예상값 */
+export interface AdminLoanInfo {
+  expected: number;
+  verifiedCount: number | null;
+  verifiedExpected: number | null;
+  verifiedAt: string | null;
+  booksAddedSinceVerified: number;
+  judged: number;
+}
 export interface AdminEnrollmentDetail {
   enrollmentId: number;
   round: { id: number; year: number; roundNo: number };
@@ -72,6 +82,9 @@ export interface AdminEnrollmentDetail {
   status: AdminCompletionStatus;
   certificateNo: string | null;
   approvedAt: string | null;
+  verifiedLoanCount: number | null;
+  loan: AdminLoanInfo;
+  approvalNote: string | null;
   enrolledAt: string;
   progress: AdminProgress;
   books: AdminEnrollmentBook[];
@@ -133,6 +146,23 @@ export async function approveAdminCompletion(enrollmentId: number, request: { ve
   });
   if (!response.ok) throw await readAdminError(response);
   return response.json() as Promise<CompletionApprovalResult>;
+}
+
+export interface VerifiedLoanCountResult {
+  enrollmentId: number;
+  status: AdminCompletionStatus;
+  loan: AdminLoanInfo;
+}
+
+/** 확인한 대출 권수 저장·수정 (F-0803). null이면 저장한 값을 지운다. 완주 승인 전에만 바꿀 수 있다 */
+export async function saveAdminVerifiedLoanCount(enrollmentId: number, verifiedLoanCount: number | null): Promise<VerifiedLoanCountResult> {
+  const response = await apiFetch(`/api/admin/enrollments/${enrollmentId}/verified-loan-count`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ verifiedLoanCount }),
+  });
+  if (!response.ok) throw await readAdminError(response);
+  return response.json() as Promise<VerifiedLoanCountResult>;
 }
 
 export async function exportAdminParticipants(options: { roundId: number; keyword?: string; courseId?: number; status?: AdminCompletionStatus | "" }): Promise<Blob> {
