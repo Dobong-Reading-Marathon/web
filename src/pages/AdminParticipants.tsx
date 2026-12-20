@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { approveAdminCompletion, exportAdminParticipants, getAdminCurrentRound, getAdminEnrollmentDetail, getAdminParticipants, saveAdminVerifiedLoanCount, type AdminCompletionStatus, type AdminEnrollmentDetail, type AdminParticipantPage } from "../api/admin";
+import { Link, useSearchParams } from "react-router-dom";
+import { approveAdminCompletion, exportAdminParticipants, getAdminCurrentRound, getAdminEnrollmentDetail, getAdminParticipants, saveAdminVerifiedLoanCount, type AdminCompletionStatus, type AdminEnrollmentDetail, type AdminParticipantPage, type ProgressMeasure } from "../api/admin";
 import type { CurrentRound } from "../api/currentRound";
 import Chip, { type ChipKind } from "../components/Chip";
 import Icon from "../components/Icon";
@@ -36,8 +36,16 @@ function formatPhone(phone: string) {
   return phone;
 }
 
+type GoalKind = "loan" | "page" | "review";
+
+// 완주 기준 하나를 막대와 "현재 / 목표"로 보여 준다. 기준을 채우면 진한 색, 모자라면 연한 색
+function GoalCell({ kind, measure, unit }: { kind: GoalKind; measure: ProgressMeasure; unit: string }) {
+  const met = measure.current >= measure.target;
+  const width = measure.target > 0 ? Math.min(100, (measure.current / measure.target) * 100) : 100;
+  return <div className={`admin-goal-cell ${kind}${met ? " is-met" : ""}`}><span><i style={{ width: `${width}%` }} /></span><b>{number(measure.current)} <small>/ {number(measure.target)}{unit}</small></b></div>;
+}
+
 export default function AdminParticipants() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialStatus = searchParams.get("status") as AdminCompletionStatus | null;
   const [round, setRound] = useState<CurrentRound | null>(null);
@@ -175,10 +183,10 @@ export default function AdminParticipants() {
     {(roundError || participantsError) && <p className="admin-data-error" role="alert">{roundError || participantsError}</p>}
     <section className="admin-participant-list-panel">
       <div className="admin-participant-filter-row"><form className="admin-participant-search" onSubmit={handleSearch}><input value={keyword} maxLength={50} onChange={(event) => setKeyword(event.target.value)} placeholder="이름 또는 연락처 검색" aria-label="이름 또는 연락처 검색" /><button type="submit" aria-label="검색"><Icon n="search" s={18} /></button></form><label className="admin-select-wrap"><span className="sr-only">코스 필터</span><select value={courseId} onChange={(event) => { setCourseId(event.target.value); setPage(0); }}><option value="">코스 전체</option>{round?.courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}</select></label><label className="admin-select-wrap"><span className="sr-only">상태 필터</span><select value={status} onChange={(event) => { setStatus(event.target.value as AdminCompletionStatus | ""); setPage(0); }}><option value="">상태 전체</option><option value="IN_PROGRESS">진행 중</option><option value="APPROVAL_EXPECTED">완주 승인 예정</option><option value="PENDING_APPROVAL">완주 승인 대기</option><option value="COMPLETED">완주 승인</option></select></label></div>
-      <div className="admin-participant-table-wrap"><table className="admin-participant-table"><thead><tr><th>이름</th><th>연락처</th><th>코스</th><th>대출 권수</th><th className="admin-desktop-only">서평</th><th className="admin-desktop-only">진행률</th><th className="admin-desktop-only">완주 상태</th><th className="admin-desktop-only">작업</th></tr></thead><tbody>
-        {pageData?.content.map((participant) => { const badge = statusInfo(participant.status); const selected = participant.enrollmentId === selectedId; return <tr key={participant.enrollmentId} className={selected ? "is-selected" : ""} onClick={() => { setSelectedId(participant.enrollmentId); setActionMessage(""); }}><th><button type="button" className="admin-row-select" onClick={() => setSelectedId(participant.enrollmentId)}>{participant.name}</button></th><td data-label="연락처">{formatPhone(participant.phone)}</td><td data-label="코스">{participant.course.name.replace("(개인)", "")}</td><td data-label="대출 권수">{number(participant.books.current)}</td><td className="admin-desktop-only">{number(participant.reviews.current)}</td><td className="admin-desktop-only"><div className="admin-progress-cell"><span><i style={{ width: `${participant.pages.percent}%` }} /></span><b>{participant.pages.percent}%</b></div></td><td className="admin-desktop-only"><Chip k={badge.chip}>{badge.label}</Chip></td><td className="admin-desktop-only"><button type="button" className="admin-table-action" onClick={(event) => { event.stopPropagation(); setSelectedId(participant.enrollmentId); setActionMessage(""); if (participant.status === "PENDING_APPROVAL") void handleCompletion(participant.enrollmentId); else navigate(`/admin/participants/${participant.enrollmentId}/records`); }}> {participant.status === "PENDING_APPROVAL" ? "완주 승인" : "기록 보기"}</button></td></tr>; })}
-        {!loading && pageData?.content.length === 0 && <tr><td colSpan={8} className="admin-empty-row">조건에 맞는 참가자가 없습니다.</td></tr>}
-        {loading && <tr><td colSpan={8} className="admin-empty-row">참가자 목록을 불러오는 중이에요…</td></tr>}
+      <div className="admin-participant-table-wrap"><table className="admin-participant-table"><thead><tr><th>이름</th><th>연락처</th><th>코스</th><th className="admin-desktop-only admin-goal-head loan">대출 권수</th><th className="admin-desktop-only admin-goal-head page">읽은 쪽수</th><th className="admin-desktop-only admin-goal-head review">서평</th><th>완주 상태</th></tr></thead><tbody>
+        {pageData?.content.map((participant) => { const badge = statusInfo(participant.status); const selected = participant.enrollmentId === selectedId; return <tr key={participant.enrollmentId} className={selected ? "is-selected" : ""} onClick={() => { setSelectedId(participant.enrollmentId); setActionMessage(""); }}><th><button type="button" className="admin-row-select" onClick={() => setSelectedId(participant.enrollmentId)}>{participant.name}</button></th><td data-label="연락처">{formatPhone(participant.phone)}</td><td data-label="코스">{participant.course.name.replace("(개인)", "")}</td><td className="admin-desktop-only"><GoalCell kind="loan" measure={participant.books} unit="권" /></td><td className="admin-desktop-only"><GoalCell kind="page" measure={participant.pages} unit="쪽" /></td><td className="admin-desktop-only"><GoalCell kind="review" measure={participant.reviews} unit="편" /></td><td data-label="완주 상태"><Chip k={badge.chip}>{badge.label}</Chip></td></tr>; })}
+        {!loading && pageData?.content.length === 0 && <tr><td colSpan={7} className="admin-empty-row">조건에 맞는 참가자가 없습니다.</td></tr>}
+        {loading && <tr><td colSpan={7} className="admin-empty-row">참가자 목록을 불러오는 중이에요…</td></tr>}
       </tbody></table></div>
       <div className="admin-list-pagination"><span>{pageData ? `${number(pageData.totalElements)}명 중 ${number(pageData.content.length)}명 표시` : "목록을 불러오는 중"}</span><div>{visiblePages.map((pageNumber) => <button key={pageNumber} type="button" className={pageNumber === page ? "is-active" : ""} onClick={() => setPage(pageNumber)}>{pageNumber + 1}</button>)}<button type="button" disabled={!pageData || page >= pageCount - 1} onClick={() => setPage((current) => current + 1)}>다음›</button></div></div>
     </section>
