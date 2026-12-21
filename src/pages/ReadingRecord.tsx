@@ -11,6 +11,7 @@ import {
   type ReadingLog,
 } from "../api/readingLogs";
 
+import { MIN_REVIEW_LENGTH } from "../constants/readingStatus";
 import { useSpeechRecognition } from "../hooks/useSpeechRecognition";
 import "./ReadingRecord.css";
 
@@ -33,7 +34,6 @@ const EMPTY_DRAFT: Draft = {
   review: "",
 };
 
-const MIN_REVIEW_LENGTH = 500;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 // 서버와 같은 방식으로 글자 수를 셉니다 (이모지 한 개 = 1자).
@@ -52,9 +52,9 @@ function toPage(value: string): number | null {
   return page >= 1 ? page : null;
 }
 
-// 수정할 수 있는 상태: 임시저장, 보완요청, 저장
+// 수정할 수 있는 상태: 저장, 보완요청
 function isEditable(log: ReadingLog | null): boolean {
-  return !log || log.status === "DRAFT" || log.status === "REVISION_REQUESTED" || log.status === "SAVED";
+  return !log || log.status === "SAVED" || log.status === "REVISION_REQUESTED" || log.status === "DRAFT";
 }
 
 /**
@@ -170,8 +170,9 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
   const pagesRead = startPage && endPage && endPage >= startPage ? endPage - startPage + 1 : 0;
   const reviewLength = countCharacters(draft.review);
   const reviewProgress = Math.min((reviewLength / MIN_REVIEW_LENGTH) * 100, 100);
-  // 서평이 500자 이상이면 심사를 받는 "서평 제출", 아니면 바로 저장되는 "제출하기"
+  // 서평이 500자 이상일 때만 제출(심사 요청) 버튼을 보여 줍니다. 미만이면 "저장하기"만 있습니다.
   const reviewReady = reviewLength >= MIN_REVIEW_LENGTH;
+  const isRevision = savedLog?.status === "REVISION_REQUESTED";
 
   function updateDraft<K extends keyof Draft>(key: K, value: Draft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -179,7 +180,7 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
   }
 
   // 저장 전에 화면에서 먼저 확인합니다. 문제가 없으면 빈 문자열을 돌려줍니다.
-  // 서평은 선택입니다. 500자 이상이면 심사(서평 제출), 미만이면 심사 없이 저장(제출하기)됩니다.
+  // 서평은 선택입니다. 저장은 언제나 되고, 제출은 서평이 500자 이상일 때만 됩니다.
   function validate(): string {
     if (!selectedBook) return "기록할 도서를 골라 주세요.";
     if (!startPage || !endPage) return "시작 쪽과 끝 쪽을 1 이상의 숫자로 입력해 주세요.";
@@ -206,7 +207,7 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
     return log;
   }
 
-  async function handleSaveDraft() {
+  async function handleSave() {
     const problem = validate();
     if (problem) {
       setMessage(problem);
@@ -215,9 +216,11 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
     setBusy(true);
     try {
       await save();
-      setMessage("임시저장했어요. 내 서재 수첩형에서 이어서 볼 수 있어요.");
+      setMessage(reviewReady
+        ? "임시저장했어요. 서평은 제출해야 관리자 심사를 받아요."
+        : "저장했어요. 쪽수는 바로 누적에 반영돼요.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "임시저장하지 못했어요. 다시 시도해 주세요.");
+      setMessage(error instanceof Error ? error.message : "저장하지 못했어요. 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }
@@ -230,30 +233,23 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
       setMessage(problem);
       return;
     }
-    const confirmText = reviewReady
-      ? "서평을 제출할까요? 심사가 끝날 때까지 고칠 수 없어요."
-      : `제출할까요? 서평이 ${MIN_REVIEW_LENGTH}자 미만이라 심사 없이 바로 저장돼요. 나중에 수정해서 서평을 ${MIN_REVIEW_LENGTH}자 이상 쓰면 서평 제출을 할 수 있어요.`;
-    if (!window.confirm(confirmText)) return;
+    // 제출 버튼은 서평 500자 이상일 때만 보이지만, 한 번 더 확인합니다.
+    if (!reviewReady) {
+      setMessage(`서평이 ${MIN_REVIEW_LENGTH}자 이상이어야 제출할 수 있어요.`);
+      return;
+    }
+    if (!window.confirm("제출하면 보완요청을 받기 전까지 고칠 수 없어요. 제출할까요?")) return;
 
     setBusy(true);
     let saved: ReadingLog | null = null;
     try {
       saved = await save();
-      // 심사로 갈지 저장으로 끝날지는 서버가 서평 길이로 정합니다.
-      const result = await submitReadingLogs([saved.id]);
-      if (result.submittedIds.includes(saved.id)) {
-        setSavedLog({ ...saved, status: "SUBMITTED" });
-        navigate("/library", {
-          replace: true,
-          state: { notice: "서평을 제출했어요. 심사 결과는 알림과 내 서재에서 확인할 수 있어요." },
-        });
-      } else {
-        setSavedLog({ ...saved, status: "SAVED" });
-        navigate("/library", {
-          replace: true,
-          state: { notice: `기록을 저장했어요. 서평을 ${MIN_REVIEW_LENGTH}자 이상 쓰면 수정해서 서평 제출을 할 수 있어요.` },
-        });
-      }
+      await submitReadingLogs([saved.id]);
+      setSavedLog({ ...saved, status: "SUBMITTED" });
+      navigate("/library", {
+        replace: true,
+        state: { notice: "서평을 제출했어요. 심사 결과는 알림과 내 서재에서 확인할 수 있어요." },
+      });
     } catch (error) {
       const reason = error instanceof Error ? error.message : "다시 시도해 주세요.";
       // 저장은 됐지만 제출만 실패한 경우를 구분해서 알려 줍니다.
@@ -312,8 +308,8 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
             <h1>{isEditMode ? "독서기록 수정" : "독서기록 작성"}</h1>
             <p>
               {isEditMode
-                ? "저장한 기록을 고치고, 다시 임시저장하거나 제출해요. 서평을 500자 이상 쓰면 심사를 받아요."
-                : "읽은 쪽과 느낀 점을 남기고, 임시저장하거나 바로 제출해요. 서평을 500자 이상 쓰면 심사를 받아요."}
+                ? "저장한 기록을 고쳐요. 서평이 500자 이상이면 제출해서 심사를 받을 수 있어요."
+                : "읽은 쪽과 느낀 점을 남겨요. 서평이 500자 이상이면 제출해서 심사를 받을 수 있어요."}
             </p>
           </div>
           <div className="record-hero-art" aria-hidden="true">
@@ -328,7 +324,7 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
             <div className="record-panel-heading">
               <h2>기록 정보</h2>
               <span className="record-draft-time">
-                {savedLog ? "저장한 기록이에요" : "임시저장하면 내 서재에 보관돼요"}
+                {savedLog ? "저장한 기록이에요" : "저장하면 내 서재에 보관돼요"}
               </span>
             </div>
 
@@ -447,7 +443,7 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
 
               <div className="record-review-heading">
                 <label htmlFor="review-text">
-                    서평 <small>선택 · 500자 이상이면 서평 제출로 심사를 받아요</small>
+                    서평 <small>선택 · 500자 이상이면 제출해서 심사를 받아요</small>
                 </label>
                 <button
                   className={`record-voice-badge${isListening ? " is-listening" : ""}`}
@@ -478,9 +474,9 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
               <div className="record-character-row">
                 <strong>{reviewLength} / {MIN_REVIEW_LENGTH}자</strong>
                 <span>
-                  {reviewLength < MIN_REVIEW_LENGTH
-                    ? `${MIN_REVIEW_LENGTH}자까지 ${MIN_REVIEW_LENGTH - reviewLength}자 남았어요`
-                    : "서평 제출로 심사를 받을 수 있어요"}
+                  {reviewReady
+                    ? "제출할 수 있어요"
+                    : `${MIN_REVIEW_LENGTH}자를 넘기면 제출할 수 있어요`}
                 </span>
               </div>
 
@@ -514,17 +510,30 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
 
               {logError ? null : editable ? (
                 <div className="record-form-actions">
-                  <button
-                    className="record-button record-button-outline"
-                    type="button"
-                    onClick={handleSaveDraft}
-                    disabled={locked}
-                  >
-                    {busy ? "저장 중" : "임시저장"}
-                  </button>
-                  <button className="record-button record-button-primary" type="submit" disabled={locked}>
-                    {reviewReady ? "서평 제출" : "제출하기"}
-                  </button>
+                  {reviewReady ? (
+                    <>
+                      <button
+                        className="record-button record-button-outline"
+                        type="button"
+                        onClick={handleSave}
+                        disabled={locked}
+                      >
+                        {busy ? "저장 중" : "임시저장"}
+                      </button>
+                      <button className="record-button record-button-primary" type="submit" disabled={locked}>
+                        {isRevision ? "다시 제출" : "제출"}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      className="record-button record-button-primary"
+                      type="button"
+                      onClick={handleSave}
+                      disabled={locked}
+                    >
+                      {busy ? "저장 중" : "저장하기"}
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="record-form-actions">
@@ -559,19 +568,19 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
             <section className="record-panel record-submit-panel">
               <h2>제출 방법</h2>
               <p>
-                서평 500자 이상: 서평 제출 → 관리자 심사 → 승인.
+                서평이 없거나 500자 미만: 저장하기. 쪽수는 바로 누적돼요.
                 <br />
-                서평이 없거나 500자 미만: 제출하기 → 바로 ‘저장’.
+                서평 500자 이상: 제출 → 관리자 심사 → 승인. 임시저장하고 나중에 제출해도 돼요.
               </p>
               <div className="record-status-flow" aria-label="제출 상태">
-                <span>임시</span>
+                <span>임시저장</span>
                 <i>→</i>
                 <span className="waiting">심사 대기</span>
                 <i>→</i>
                 <span className="approved">승인</span>
               </div>
               <p className="record-small-note">
-                보완요청이 오면 코멘트를 확인하고 수정해 다시 제출해요. 저장된 기록도 수정해서 서평을 채우면 서평 제출을 할 수 있어요.
+                보완요청이 오면 코멘트를 확인하고 고쳐서 다시 제출해요. 저장한 기록도 서평을 500자 이상 채우면 제출할 수 있어요.
               </p>
             </section>
 
@@ -598,7 +607,7 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
 
             <section className="record-panel record-delete-panel">
               <p>
-                임시저장·저장·보완요청 상태의 기록은 내 서재 수첩형에서 수정할 수 있어요. 삭제는 제출 전(임시저장) 기록만 돼요.
+                저장·임시저장·보완요청 상태의 기록은 내 서재 수첩형에서 수정할 수 있어요. 삭제는 제출 전 기록만 돼요.
                 심사 중이거나 승인된 기록은 바꿀 수 없어요.
               </p>
               <button

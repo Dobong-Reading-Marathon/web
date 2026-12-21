@@ -72,26 +72,25 @@ async function send<T>(path: string, method: string, payload?: unknown): Promise
   return response.json() as Promise<T>;
 }
 
-/** 독서기록 작성 (F-0401). 새 기록은 임시저장(DRAFT) 상태입니다. */
+/** 독서기록 작성 (F-0401). 새 기록은 저장(SAVED) 상태입니다. */
 export function createReadingLog(input: ReadingLogInput): Promise<ReadingLog> {
   return send<ReadingLog>("/api/reading-logs", "POST", input);
 }
 
-/** 독서기록 수정 (F-0406). 임시저장·보완요청 상태일 때만 됩니다. 도서는 바꿀 수 없습니다. */
+/** 독서기록 수정 (F-0406). 저장·보완요청 상태일 때만 됩니다. 보완요청 기록은 고쳐도 보완요청 상태로 남습니다. 도서는 바꿀 수 없습니다. */
 export function updateReadingLog(id: number, input: Omit<ReadingLogInput, "enrollmentBookId">): Promise<ReadingLog> {
   return send<ReadingLog>(`/api/reading-logs/${id}`, "PATCH", input);
 }
 
 /**
- * 독서기록 제출 (F-0405). 서버가 서평 길이로 상태를 정합니다.
- * - submittedIds: 서평 500자 이상이라 심사 대기(SUBMITTED)로 간 기록
- * - savedIds: 서평이 없거나 500자 미만이라 심사 없이 저장(SAVED)된 기록
+ * 독서기록 제출 (F-0405). 서평이 500자 이상인 기록만 심사 대기(SUBMITTED)가 됩니다.
+ * 서평이 500자 미만인 기록이 섞이면 400 REVIEW_TOO_SHORT로 거절하고, 아무것도 제출하지 않습니다.
  */
-export function submitReadingLogs(readingLogIds: number[]): Promise<{ submittedIds: number[]; savedIds: number[] }> {
+export function submitReadingLogs(readingLogIds: number[]): Promise<{ submittedIds: number[] }> {
   return send("/api/reading-logs/submit", "POST", { readingLogIds });
 }
 
-/** 독서기록 삭제 (F-0406). 임시저장·보완요청 상태일 때만 됩니다. 성공하면 본문 없이 204로 응답합니다. */
+/** 독서기록 삭제 (F-0406). 제출 전(저장) 기록만 됩니다. 성공하면 본문 없이 204로 응답합니다. */
 export async function deleteReadingLog(id: number): Promise<void> {
   let response: Response;
   try {
