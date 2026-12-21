@@ -74,7 +74,7 @@ export interface BookRegistrationRequest {
   publishYear?: number;
   children: boolean;
   libraryOwned: boolean;
-  registrationNo?: string;
+  registrationNo: string;
   loanDate?: string;
   returnDate?: string;
   coverUrl?: string | null;
