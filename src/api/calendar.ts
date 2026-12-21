@@ -19,9 +19,13 @@ export interface CalendarLog {
   readingLogId: number;
   enrollmentBookId: number;
   bookTitle: string;
+  /** 책 표지 주소. 표지가 없는 책은 null (서버 #112 이전 응답에는 없음) */
+  coverUrl?: string | null;
   startPage: number;
   endPage: number;
   status: ReadingStatus;
+  /** 서평 글자 수. 지금 서버 응답에는 없음. 생기면 서평 임시저장을 구분하는 데 씀 */
+  reviewLength?: number;
   counted: boolean;
 }
 
