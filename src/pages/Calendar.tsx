@@ -22,7 +22,8 @@ function logStatus(log: CalendarLog) {
 function statusPresentation(status: string) {
   switch (status) {
     case "APPROVED": return { label: "승인", chip: "ok" as const };
-    case "SAVED": return { label: "저장", chip: "ok" as const };
+    // 일반 쪽수 기록: 달력 칸의 흰 알약과 맞춰 흰색 칩
+    case "SAVED": return { label: "저장", chip: "line" as const };
     case "SUBMITTED": return { label: "심사 대기", chip: "wait" as const };
     case "REVISION_REQUESTED": return { label: "보완요청", chip: "fix" as const };
     default: return { label: "임시저장", chip: "draft" as const };
@@ -42,13 +43,8 @@ function reviewTone(log: CalendarLog): ReviewTone | null {
   }
 }
 
-/** 모바일 칸의 점 색 클래스 (styles.css의 is-waiting / is-fix-requested / is-draft). 승인과 일반 기록은 기본 초록 */
-const MOBILE_DOT_CLASS: Record<ReviewTone, string> = {
-  draft: "is-draft",
-  pending: "is-waiting",
-  approved: "",
-  "fix-requested": "is-fix-requested",
-};
+/** 모바일 칸에 찍는 점의 최대 개수. 넘으면 "+" */
+const MAX_MOBILE_DOTS = 3;
 
 function formatNumber(value: number) {
   return new Intl.NumberFormat("ko-KR").format(value);
@@ -59,7 +55,8 @@ export default function Calendar() {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
-  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  // 상세를 연 날짜 (이 달의 일). 처음에는 닫힘(null)
+  const [openDay, setOpenDay] = useState<number | null>(null);
   const [calendar, setCalendar] = useState<ReadingCalendar | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,9 +97,13 @@ export default function Calendar() {
     return () => controller.abort();
   }, [year, monthNumber]);
 
+  // 상세가 열리면 화면 밖으로 잘리지 않게 필요한 만큼만 스크롤
+  useEffect(() => {
+    if (openDay !== null) document.getElementById("calendar-day-detail")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [openDay]);
+
   const dayByDate = useMemo(() => new Map((calendar?.days ?? []).map((day) => [day.date, day])), [calendar]);
-  const selectedKey = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}-${String(selectedDate.getDate()).padStart(2, "0")}`;
-  const selectedDay = dayByDate.get(selectedKey);
+  const dateKey = (day: number) => `${year}-${String(monthNumber).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   const daysInMonth = new Date(year, month.getMonth() + 1, 0).getDate();
   const firstWeekday = new Date(year, month.getMonth(), 1).getDay();
   const calendarDays: Array<number | null> = [
@@ -111,16 +112,37 @@ export default function Calendar() {
   ];
   const today = new Date();
   const monthLabel = `${year}년 ${monthNumber}월`;
-  const selectedLabel = `${selectedDate.getMonth() + 1}월 ${selectedDate.getDate()}일 ${"일월화수목금토"[selectedDate.getDay()]}요일`;
+  // 상세는 연 날짜가 있는 주의 마지막 칸(토요일, 마지막 주는 말일) 다음에 넣음
+  const openIndex = openDay === null ? -1 : firstWeekday + openDay - 1;
+  const detailAfterIndex = openIndex < 0 ? -1 : Math.min(Math.floor(openIndex / 7) * 7 + 6, calendarDays.length - 1);
   const moveMonth = (amount: number) => {
-    const nextMonth = new Date(year, month.getMonth() + amount, 1);
-    setMonth(nextMonth);
-    setSelectedDate(nextMonth);
+    setMonth(new Date(year, month.getMonth() + amount, 1));
+    setOpenDay(null);
   };
   const goToToday = () => {
     const now = new Date();
     setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
-    setSelectedDate(now);
+    setOpenDay(null);
+  };
+  // 같은 날짜를 다시 누르면 닫음
+  const toggleDay = (day: number) => setOpenDay((current) => (current === day ? null : day));
+
+  const renderDetail = (day: number) => {
+    const date = new Date(year, month.getMonth(), day);
+    const label = `${monthNumber}월 ${day}일 ${"일월화수목금토"[date.getDay()]}요일`;
+    const entry = dayByDate.get(dateKey(day));
+    return (
+      <div key="detail" id="calendar-day-detail" className="calendar-inline-detail" role="region" aria-label={`${label} 기록`}>
+        <div className="calendar-inline-detail-header">
+          <h3 className="card-title">{label}</h3>
+          <button type="button" onClick={() => setOpenDay(null)} className="calendar-inline-detail-close"><Icon n="x" s={14} sw={2} />닫기</button>
+        </div>
+        {entry?.logs.length
+          ? <div className="calendar-inline-detail-logs">{entry.logs.map(renderLog)}</div>
+          : <p className="text-muted calendar-inline-detail-empty">이날 등록된 독서 기록이 없어요.</p>}
+        <div className="action-group calendar-inline-detail-actions"><Link to={`/records/new?date=${dateKey(day)}`} className="button">이날 기록 추가</Link></div>
+      </div>
+    );
   };
 
   const renderLog = (log: CalendarLog) => {
@@ -129,11 +151,14 @@ export default function Calendar() {
       <article key={log.readingLogId} className="reading-calendar-log">
         <div style={{ display: "flex", gap: "14px", alignItems: "center" }}>
           <Cover ch={log.bookTitle.slice(0, 1)} src={log.coverUrl} />
-          <div>
+          {/* 제목은 위 줄, 상태 칩과 읽은 쪽은 아래 한 줄 */}
+          <div className="calendar-log-text">
             <h3 className="card-title">{log.bookTitle}</h3>
-            <p className="text-small text-muted">읽은 쪽 {formatNumber(log.startPage)}–{formatNumber(log.endPage)}</p>
+            <div className="calendar-log-meta">
+              <Chip k={status.chip}>{status.label}</Chip>
+              <p className="text-small text-muted">읽은 쪽 {formatNumber(log.startPage)}–{formatNumber(log.endPage)}</p>
+            </div>
           </div>
-          <Chip k={status.chip}>{status.label}</Chip>
         </div>
         {!log.counted && <p className="text-extra-small text-muted">대회 누적 쪽수에 포함되지 않은 기록이에요.</p>}
       </article>
@@ -148,7 +173,7 @@ export default function Calendar() {
           <div className="page-heading-row">
             <div>
               <h1 className="page-title">독서달력</h1>
-              <p className="page-description">날짜를 누르면 그날의 기록을 볼 수 있어요.</p>
+              <p className="page-description">날짜를 누르면 그 주 아래에 그날의 기록이 열려요.</p>
             </div>
           </div>
         </div>
@@ -160,7 +185,7 @@ export default function Calendar() {
             <div className="content-card content-card--mint content-card--compact"><div className="metric"><span>이달에 읽은 책</span><b className="numeric-value">{loading ? "—" : `${formatNumber(calendar?.summary.books ?? 0)}권`}</b><span>월간 요약 기준</span></div></div>
             <div className="content-card content-card--mint content-card--compact"><div className="metric"><span>이달의 쪽수</span><b className="numeric-value">{loading ? "—" : `${formatNumber(calendar?.summary.pages ?? 0)}쪽`}</b><span>{loading ? "" : `약 ${((calendar?.summary.pages ?? 0) / 1000).toFixed(2)}km`}</span></div></div>
           </div>
-          {/* 달력은 한 줄 전체, 아래에 날짜 상세 */}
+          {/* 달력은 한 줄 전체. 날짜를 누르면 그 주 바로 아래에 상세가 열림 */}
           <div className="calendar-layout">
             <div className="content-card">
               <div className="space-between-row">
@@ -173,17 +198,14 @@ export default function Calendar() {
               </div>
               <div className="calendar-grid">
                 {["일", "월", "화", "수", "목", "금", "토"].map((weekday) => <div className="calendar-weekday" key={weekday}>{weekday}</div>)}
-                {calendarDays.map((day, index) => {
-                  if (day === null) return <div className="calendar-day is-empty" key={`empty-${index}`} />;
+                {calendarDays.flatMap((day, index) => {
+                  const detail = index === detailAfterIndex && openDay !== null ? [renderDetail(openDay)] : [];
+                  if (day === null) return [<div className="calendar-day is-empty" key={`empty-${index}`} />, ...detail];
                   const date = new Date(year, month.getMonth(), day);
-                  const isSelected = date.toDateString() === selectedDate.toDateString();
+                  const isSelected = day === openDay;
                   const isToday = date.toDateString() === today.toDateString();
-                  const key = `${year}-${String(monthNumber).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-                  const entry: CalendarDay | undefined = dayByDate.get(key);
-                  // 모바일 점 색: 그날 첫 번째 서평 기록의 상태. 서평이 없으면 기본 초록
-                  const firstTone = entry?.logs.map(reviewTone).find((tone) => tone !== null);
-                  const dotClass = firstTone ? MOBILE_DOT_CLASS[firstTone] : "";
-                  return <button type="button" key={day} className={`calendar-day${entry ? " has-entry" : ""}${dotClass ? ` ${dotClass}` : ""}${isToday ? " is-today" : ""}${isSelected ? " is-selected" : ""}`} aria-pressed={isSelected} aria-label={`${monthNumber}월 ${day}일${entry ? `, ${entry.logs.length}개 기록, ${entry.pages}쪽` : ""}${isToday ? " 오늘" : ""}`} onClick={() => setSelectedDate(date)}>
+                  const entry: CalendarDay | undefined = dayByDate.get(dateKey(day));
+                  return [<button type="button" key={day} className={`calendar-day${entry ? " has-entry" : ""}${isToday ? " is-today" : ""}${isSelected ? " is-selected" : ""}`} aria-expanded={isSelected} aria-controls={isSelected ? "calendar-day-detail" : undefined} aria-label={`${monthNumber}월 ${day}일${entry ? `, ${entry.logs.length}개 기록, ${entry.pages}쪽` : ""}${isToday ? " 오늘" : ""}`} onClick={() => toggleDay(day)}>
                     <b className="calendar-day-number">{day}{isToday && <i className="calendar-day-today"> · 오늘</i>}</b>
                     {entry?.logs.slice(0, 2).map((log) => {
                       const tone = reviewTone(log);
@@ -191,15 +213,15 @@ export default function Calendar() {
                       return <span key={log.readingLogId} className={`calendar-day-title${tone ? ` is-review is-${tone}` : ""}`} title={`${log.bookTitle}${label} · ${log.startPage}–${log.endPage}쪽`}>{log.bookTitle}</span>;
                     })}
                     {!!entry && entry.logs.length > 2 && <span className="calendar-day-more">외 {entry.logs.length - 2}건</span>}
-                  </button>;
+                    {/* 모바일: 기록 하나에 점 하나. 일반 기록은 흰 점, 서평은 상태 색 */}
+                    {!!entry && <i className="calendar-day-dots" aria-hidden="true">
+                      {entry.logs.slice(0, MAX_MOBILE_DOTS).map((log) => <i key={log.readingLogId} className={`calendar-day-dot is-${reviewTone(log) ?? "plain"}`} />)}
+                      {entry.logs.length > MAX_MOBILE_DOTS && <i className="calendar-day-dot-more">+</i>}
+                    </i>}
+                  </button>, ...detail];
                 })}
               </div>
               {loading && <p className="text-muted" role="status">독서달력을 불러오는 중이에요.</p>}
-            </div>
-            <div className="content-card calendar-day-detail">
-              <div className="content-card-header"><h2 className="card-title">{selectedLabel}</h2></div>
-              {loading ? <p className="text-muted">기록을 불러오는 중이에요.</p> : selectedDay?.logs.length ? <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>{selectedDay.logs.map(renderLog)}</div> : <p className="text-muted">선택한 날짜에 등록된 독서 기록이 없어요.</p>}
-              {!loading && <div className="action-group"><Link to={`/records/new?date=${selectedKey}`} className="button">이날 기록 추가</Link></div>}
             </div>
           </div>
         </div>}
