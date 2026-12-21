@@ -109,7 +109,7 @@ export default function Calendar() {
     return (
       <article key={log.readingLogId} className="reading-calendar-log">
         <div style={{ display: "flex", gap: "14px", alignItems: "center" }}>
-          <Cover ch={log.bookTitle.slice(0, 1)} />
+          <Cover ch={log.bookTitle.slice(0, 1)} src={log.coverUrl} />
           <div>
             <h3 className="card-title">{log.bookTitle}</h3>
             <p className="text-small text-muted">읽은 쪽 {formatNumber(log.startPage)}–{formatNumber(log.endPage)}</p>
@@ -165,7 +165,7 @@ export default function Calendar() {
                   const indicator = firstLog ? statusPresentation(firstLog.status).indicator : "";
                   return <button type="button" key={day} className={`calendar-day${entry ? " has-entry" : ""}${indicator ? ` is-${indicator}` : ""}${isToday ? " is-today" : ""}${isSelected ? " is-selected" : ""}`} aria-pressed={isSelected} aria-label={`${monthNumber}월 ${day}일${entry ? `, ${entry.logs.length}개 기록, ${entry.pages}쪽` : ""}${isToday ? " 오늘" : ""}`} onClick={() => setSelectedDate(date)}>
                     {day}{isToday ? " · 오늘" : ""}
-                    {entry?.logs.slice(0, 2).map((log) => <span key={log.readingLogId} title={`${log.bookTitle} · ${log.startPage}–${log.endPage}쪽`}><b className={`status-indicator--${statusPresentation(log.status).indicator}`}>●</b>{log.bookTitle} {log.startPage}–{log.endPage}쪽</span>)}
+                    {entry?.logs.slice(0, 2).map((log) => <span key={log.readingLogId} title={`${log.bookTitle} · ${log.startPage}–${log.endPage}쪽`}><b className={`status-indicator--${statusPresentation(log.status).indicator}`}>●</b><span className="calendar-day-title">{log.bookTitle}</span></span>)}
                     {!!entry && entry.logs.length > 2 && <span>외 {entry.logs.length - 2}건</span>}
                   </button>;
                 })}
@@ -176,7 +176,7 @@ export default function Calendar() {
                 <span className="text-small"><b className="status-indicator--approved">●</b> 승인·저장</span>
                 <span className="text-small"><b className="status-indicator--fix-requested">●</b> 보완요청</span>
               </div>
-              <p className="text-extra-small text-muted">칸의 글씨는 책 제목과 읽은 쪽이에요.</p>
+              <p className="text-extra-small text-muted">칸에는 책 제목만 보여요. 날짜를 누르면 읽은 쪽을 볼 수 있어요.</p>
               {loading && <p className="text-muted" role="status">독서달력을 불러오는 중이에요.</p>}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>

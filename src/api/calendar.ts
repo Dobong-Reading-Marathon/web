@@ -19,6 +19,8 @@ export interface CalendarLog {
   readingLogId: number;
   enrollmentBookId: number;
   bookTitle: string;
+  /** 책 표지 주소. 표지가 없는 책은 null (서버 #112 이전 응답에는 없음) */
+  coverUrl?: string | null;
   startPage: number;
   endPage: number;
   status: ReadingStatus;

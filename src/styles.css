@@ -833,7 +833,8 @@ td {
 }
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  /* minmax(0, 1fr): 긴 책 제목 때문에 열 너비가 늘어나지 않게 함 */
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
 }
 .calendar-grid .calendar-weekday {
@@ -903,6 +904,15 @@ td {
   display: flex;
   gap: 6px;
   align-items: flex-start;
+  min-width: 0;
+}
+/* 칸 안의 책 제목은 한 줄로, 길면 말줄임. 칸 높이를 고르게 유지함 */
+.calendar-grid .calendar-day .calendar-day-title {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 /*불필요한 style이라 주석처리*/
 /* .calendar-grid .calendar-day span:before {
