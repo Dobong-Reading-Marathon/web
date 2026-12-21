@@ -26,8 +26,6 @@ type Book = {
   sourceLink: string | null;
 };
 
-type BookType = "소장도서" | "소장도서 아님";
-
 function waitForVideoFrame(video: HTMLVideoElement, timeoutMs = 6000) {
   if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0) {
     return Promise.resolve();
@@ -61,7 +59,7 @@ export default function BookRegister() {
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [pages, setPages] = useState("");
-  const [bookType, setBookType] = useState<BookType>("소장도서");
+  const [registrationNo, setRegistrationNo] = useState("");
   const [isChildrenBook, setIsChildrenBook] = useState(false);
   const [isbn, setIsbn] = useState("");
   const [showIsbnInput, setShowIsbnInput] = useState(false);
@@ -218,7 +216,7 @@ export default function BookRegister() {
     setPages(book.pages ? String(book.pages) : "");
     setIsbn(book.isbn);
 
-    setBookType("소장도서");
+    setRegistrationNo("");
     setIsChildrenBook(false);
 
     setMessage("");
@@ -311,7 +309,8 @@ export default function BookRegister() {
         ...(selectedBook?.publisher ? { publisher: selectedBook.publisher } : {}),
         coverUrl: selectedBook?.coverUrl ?? null,
         children: isChildrenBook,
-        libraryOwned: bookType === "소장도서",
+        libraryOwned: Boolean(registrationNo.trim()),
+        registrationNo: registrationNo.trim(),
       });
 
       if (navigateToRecord) {
@@ -591,42 +590,22 @@ export default function BookRegister() {
                 </label>
               </div>
 
-              <fieldset className="register-field book-type-field">
-                <legend>
-                  도서 구분 <b>필수</b>
-                </legend>
-
-                <div className="segmented-control">
-                  <label
-                    className={`segment${bookType === "소장도서" ? " is-selected" : ""}`}
-                  >
-                    <input
-                      type="radio"
-                      name="book-type"
-                      value="소장도서"
-                      checked={bookType === "소장도서"}
-                      onChange={() => setBookType("소장도서")}
-                    />
-                    도봉도서관 소장도서
-                  </label>
-
-                  <label
-                    className={`segment${bookType === "소장도서 아님" ? " is-selected" : ""}`}
-                  >
-                    <input
-                      type="radio"
-                      name="book-type"
-                      value="소장도서 아님"
-                      checked={bookType === "소장도서 아님"}
-                      onChange={() => setBookType("소장도서 아님")}
-                    />
-                    소장도서 아님
-                  </label>
-                </div>
-              </fieldset>
+              <label className="register-field">
+                <span>
+                  도서 등록번호 <b>필수</b>
+                </span>
+                <input
+                  type="text"
+                  value={registrationNo}
+                  onChange={(event) => setRegistrationNo(event.target.value)}
+                  placeholder="도서관 책등 라벨의 등록번호"
+                  maxLength={30}
+                  required
+                />
+              </label>
 
               <p className="register-helper-text">
-                소장도서 여부는 꼭 체크해 주세요. 소장도서만 대출 권수에 반영돼요.
+                도서 등록번호를 입력하면 도봉도서관 소장도서로 등록돼요.
               </p>
 
               <label className="register-checkbox-row">
