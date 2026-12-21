@@ -7,23 +7,55 @@ import Tower from "../components/Tower";
 import UserLayout from "../components/UserLayout";
 import { getCurrentEnrollment } from "../api/enrollments";
 import {
-  getEnrollmentProgress,
   getReadingCalendar,
   type CalendarDay,
   type CalendarLog,
-  type EnrollmentProgress,
   type ReadingCalendar,
 } from "../api/calendar";
+import { displayStatus } from "../constants/readingStatus";
+
+/** 화면에 보여 줄 상태. 서평 500자 이상인 저장 기록은 임시저장(DRAFT). 응답에 reviewLength가 없으면 저장으로 봄 */
+function logStatus(log: CalendarLog) {
+  return displayStatus(log.status, log.reviewLength ?? 0);
+}
 
 function statusPresentation(status: string) {
   switch (status) {
-    case "APPROVED": return { label: "승인", chip: "ok" as const, indicator: "approved" };
-    case "SAVED": return { label: "저장", chip: "ok" as const, indicator: "approved" };
-    case "SUBMITTED": return { label: "심사 대기", chip: "wait" as const, indicator: "pending" };
-    case "REVISION_REQUESTED": return { label: "보완요청", chip: "fix" as const, indicator: "fix-requested" };
-    default: return { label: "임시저장", chip: "draft" as const, indicator: "draft" };
+    case "APPROVED": return { label: "승인", chip: "ok" as const };
+    case "SAVED": return { label: "저장", chip: "ok" as const };
+    case "SUBMITTED": return { label: "심사 대기", chip: "wait" as const };
+    case "REVISION_REQUESTED": return { label: "보완요청", chip: "fix" as const };
+    default: return { label: "임시저장", chip: "draft" as const };
   }
 }
+
+type ReviewTone = "draft" | "pending" | "approved" | "fix-requested";
+
+/** 서평 기록의 칸 색. 일반 기록(서평 500자 미만인 저장 기록)은 색이 없음(null) */
+function reviewTone(log: CalendarLog): ReviewTone | null {
+  switch (logStatus(log)) {
+    case "DRAFT": return "draft";
+    case "SUBMITTED": return "pending";
+    case "APPROVED": return "approved";
+    case "REVISION_REQUESTED": return "fix-requested";
+    default: return null;
+  }
+}
+
+/** 모바일 칸의 점 색 클래스 (styles.css의 is-waiting / is-fix-requested / is-draft). 승인과 일반 기록은 기본 초록 */
+const MOBILE_DOT_CLASS: Record<ReviewTone, string> = {
+  draft: "is-draft",
+  pending: "is-waiting",
+  approved: "",
+  "fix-requested": "is-fix-requested",
+};
+
+const REVIEW_LEGEND: Array<{ tone: ReviewTone; label: string }> = [
+  { tone: "draft", label: "임시저장" },
+  { tone: "pending", label: "심사 대기" },
+  { tone: "approved", label: "승인" },
+  { tone: "fix-requested", label: "보완요청" },
+];
 
 function formatNumber(value: number) {
   return new Intl.NumberFormat("ko-KR").format(value);
@@ -36,7 +68,6 @@ export default function Calendar() {
   });
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [calendar, setCalendar] = useState<ReadingCalendar | null>(null);
-  const [progress, setProgress] = useState<EnrollmentProgress | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [noEnrollment, setNoEnrollment] = useState(false);
@@ -49,7 +80,6 @@ export default function Calendar() {
     setError(null);
     setNoEnrollment(false);
     setCalendar(null);
-    setProgress(null);
 
     async function loadMonth() {
       try {
@@ -61,13 +91,9 @@ export default function Calendar() {
           }
           return;
         }
-        const [monthData, progressData] = await Promise.all([
-          getReadingCalendar(year, monthNumber, controller.signal),
-          getEnrollmentProgress(enrollment.id, controller.signal).catch(() => null),
-        ]);
+        const monthData = await getReadingCalendar(year, monthNumber, controller.signal);
         if (!controller.signal.aborted) {
           setCalendar(monthData);
-          setProgress(progressData);
           setLoading(false);
         }
       } catch (cause) {
@@ -105,7 +131,7 @@ export default function Calendar() {
   };
 
   const renderLog = (log: CalendarLog) => {
-    const status = statusPresentation(log.status);
+    const status = statusPresentation(logStatus(log));
     return (
       <article key={log.readingLogId} className="reading-calendar-log">
         <div style={{ display: "flex", gap: "14px", alignItems: "center" }}>
@@ -141,8 +167,8 @@ export default function Calendar() {
             <div className="content-card content-card--mint content-card--compact"><div className="metric"><span>이달에 읽은 책</span><b className="numeric-value">{loading ? "—" : `${formatNumber(calendar?.summary.books ?? 0)}권`}</b><span>월간 요약 기준</span></div></div>
             <div className="content-card content-card--mint content-card--compact"><div className="metric"><span>이달의 쪽수</span><b className="numeric-value">{loading ? "—" : `${formatNumber(calendar?.summary.pages ?? 0)}쪽`}</b><span>{loading ? "" : `약 ${((calendar?.summary.pages ?? 0) / 1000).toFixed(2)}km`}</span></div></div>
           </div>
-          {progress && <p className="text-extra-small text-muted">대회 누적 {progress.readKm}km · 완독 {progress.completedBooks}권</p>}
-          <div className="grid--three-two-columns calendar-layout">
+          {/* 달력은 한 줄 전체, 아래 줄에 월별 독서 요약(1) : 날짜 상세(3) */}
+          <div className="calendar-layout">
             <div className="content-card">
               <div className="space-between-row">
                 <div className="action-group">
@@ -161,34 +187,38 @@ export default function Calendar() {
                   const isToday = date.toDateString() === today.toDateString();
                   const key = `${year}-${String(monthNumber).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
                   const entry: CalendarDay | undefined = dayByDate.get(key);
-                  const firstLog = entry?.logs[0];
-                  const indicator = firstLog ? statusPresentation(firstLog.status).indicator : "";
-                  return <button type="button" key={day} className={`calendar-day${entry ? " has-entry" : ""}${indicator ? ` is-${indicator}` : ""}${isToday ? " is-today" : ""}${isSelected ? " is-selected" : ""}`} aria-pressed={isSelected} aria-label={`${monthNumber}월 ${day}일${entry ? `, ${entry.logs.length}개 기록, ${entry.pages}쪽` : ""}${isToday ? " 오늘" : ""}`} onClick={() => setSelectedDate(date)}>
-                    {day}{isToday ? " · 오늘" : ""}
-                    {entry?.logs.slice(0, 2).map((log) => <span key={log.readingLogId} title={`${log.bookTitle} · ${log.startPage}–${log.endPage}쪽`}><b className={`status-indicator--${statusPresentation(log.status).indicator}`}>●</b><span className="calendar-day-title">{log.bookTitle}</span></span>)}
-                    {!!entry && entry.logs.length > 2 && <span>외 {entry.logs.length - 2}건</span>}
+                  // 모바일 점 색: 그날 첫 번째 서평 기록의 상태. 서평이 없으면 기본 초록
+                  const firstTone = entry?.logs.map(reviewTone).find((tone) => tone !== null);
+                  const dotClass = firstTone ? MOBILE_DOT_CLASS[firstTone] : "";
+                  return <button type="button" key={day} className={`calendar-day${entry ? " has-entry" : ""}${dotClass ? ` ${dotClass}` : ""}${isToday ? " is-today" : ""}${isSelected ? " is-selected" : ""}`} aria-pressed={isSelected} aria-label={`${monthNumber}월 ${day}일${entry ? `, ${entry.logs.length}개 기록, ${entry.pages}쪽` : ""}${isToday ? " 오늘" : ""}`} onClick={() => setSelectedDate(date)}>
+                    <b className="calendar-day-number">{day}{isToday && <i className="calendar-day-today"> · 오늘</i>}</b>
+                    {entry?.logs.slice(0, 2).map((log) => {
+                      const tone = reviewTone(log);
+                      const label = tone ? ` · 서평 ${statusPresentation(logStatus(log)).label}` : "";
+                      return <span key={log.readingLogId} className={`calendar-day-title${tone ? ` is-review is-${tone}` : ""}`} title={`${log.bookTitle}${label} · ${log.startPage}–${log.endPage}쪽`}>{log.bookTitle}</span>;
+                    })}
+                    {!!entry && entry.logs.length > 2 && <span className="calendar-day-more">외 {entry.logs.length - 2}건</span>}
                   </button>;
                 })}
               </div>
-              <div className="chip-list" style={{ alignItems: "center" }}>
-                <span className="text-small"><b className="status-indicator--draft">●</b> 임시저장</span>
-                <span className="text-small"><b className="status-indicator--pending">●</b> 심사 대기</span>
-                <span className="text-small"><b className="status-indicator--approved">●</b> 승인·저장</span>
-                <span className="text-small"><b className="status-indicator--fix-requested">●</b> 보완요청</span>
+              <div className="chip-list calendar-legend" style={{ alignItems: "center" }}>
+                <span className="calendar-day-title is-plain text-small">일반 기록</span>
+                <span className="text-small">서평</span>
+                {REVIEW_LEGEND.map((item) => <span key={item.tone} className={`calendar-day-title is-review is-${item.tone} text-small`}>{item.label}</span>)}
               </div>
-              <p className="text-extra-small text-muted">칸에는 책 제목만 보여요. 날짜를 누르면 읽은 쪽을 볼 수 있어요.</p>
+              <p className="text-extra-small text-muted">흰색은 일반 기록, 색이 있는 것은 서평이에요. 날짜를 누르면 읽은 쪽을 볼 수 있어요.</p>
               {loading && <p className="text-muted" role="status">독서달력을 불러오는 중이에요.</p>}
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-              <div className="content-card">
-                <div className="content-card-header"><h2 className="card-title">{selectedLabel}</h2></div>
-                {loading ? <p className="text-muted">기록을 불러오는 중이에요.</p> : selectedDay?.logs.length ? <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>{selectedDay.logs.map(renderLog)}</div> : <p className="text-muted">선택한 날짜에 등록된 독서 기록이 없어요.</p>}
-                {!loading && <div className="action-group"><Link to={`/records/new?date=${selectedKey}`} className="button">이날 기록 추가</Link></div>}
-              </div>
-              <div className="content-card content-card--mint">
+            <div className="calendar-detail-row">
+              <div className="content-card content-card--mint calendar-month-summary">
                 <div className="content-card-header"><h2 className="card-title">월별 독서 요약</h2></div>
                 <div className="data-row" style={{ justifyContent: "space-between" }}><b>{monthNumber}월</b><span className="text-muted">{loading ? "불러오는 중" : `${calendar?.summary.readDays ?? 0}일 · ${calendar?.summary.books ?? 0}권 · ${formatNumber(calendar?.summary.pages ?? 0)}쪽`}</span></div>
                 <p className="text-extra-small text-muted">달력 기록은 임시저장·제출 상태와 관계없이 표시돼요. 대회 누적 쪽수 반영 여부는 각 기록의 상태와 집계 여부를 따릅니다.</p>
+              </div>
+              <div className="content-card calendar-day-detail">
+                <div className="content-card-header"><h2 className="card-title">{selectedLabel}</h2></div>
+                {loading ? <p className="text-muted">기록을 불러오는 중이에요.</p> : selectedDay?.logs.length ? <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>{selectedDay.logs.map(renderLog)}</div> : <p className="text-muted">선택한 날짜에 등록된 독서 기록이 없어요.</p>}
+                {!loading && <div className="action-group"><Link to={`/records/new?date=${selectedKey}`} className="button">이날 기록 추가</Link></div>}
               </div>
             </div>
           </div>

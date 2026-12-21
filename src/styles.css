@@ -388,8 +388,17 @@ body.content-zoomed-more .page-content :is(.home-section-intro p, .home-track-la
 .grid--three-two-columns {
   grid-template-columns: 3fr 2fr;
 }
+/* 독서달력: 달력은 한 줄 전체, 아래 줄에 월별 독서 요약(1) : 날짜 상세(3) */
 .calendar-layout {
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.calendar-detail-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: 24px;
+  align-items: start;
 }
 .grid--two-three-columns {
   grid-template-columns: 2fr 3fr;
@@ -865,7 +874,8 @@ td {
   border: 2px solid #c2410c;
 }
 .calendar-grid .calendar-day {
-  min-height: 104px;
+  /* 서평 알약 2개 + "외 N건"이 들어가도 칸 높이가 같게 */
+  min-height: 112px;
   border-radius: 16px;
   background: #f2f6f3;
   padding: 10px;
@@ -909,10 +919,62 @@ td {
 /* 칸 안의 책 제목은 한 줄로, 길면 말줄임. 칸 높이를 고르게 유지함 */
 .calendar-grid .calendar-day .calendar-day-title {
   display: block;
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
+  /* 일반 기록: 흰색 알약 */
+  padding: 1px 8px;
+  border: 1px solid #d5e2db;
+  border-radius: 999px;
+  background: #fff;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.calendar-grid .calendar-day .calendar-day-number {
+  font-weight: inherit;
+}
+.calendar-grid .calendar-day .calendar-day-today {
+  font-style: normal;
+}
+/* 칸 안의 "외 N건"은 오른쪽 정렬 */
+.calendar-grid .calendar-day .calendar-day-more {
+  align-self: flex-end;
+}
+/* 범례의 일반 기록 알약 (달력 칸 밖이라 따로 지정) */
+.calendar-day-title.is-plain {
+  padding: 1px 8px;
+  border: 1px solid #d5e2db;
+  border-radius: 999px;
+  background: #fff;
+}
+/* 서평 기록: 같은 알약 모양에 상태 색 (상태 칩과 같은 색) */
+.calendar-day-title.is-review,
+.calendar-grid .calendar-day .calendar-day-title.is-review {
+  padding: 1px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.calendar-day-title.is-review.is-draft {
+  background: #e9ecea;
+  border-color: #c9d0cc;
+  color: #38443f;
+}
+.calendar-day-title.is-review.is-pending {
+  background: #fff1c9;
+  border-color: #f0d27a;
+  color: #6e4700;
+}
+.calendar-day-title.is-review.is-approved {
+  background: #d6efe1;
+  border-color: #9fd3b6;
+  color: #0f5b38;
+}
+.calendar-day-title.is-review.is-fix-requested {
+  background: #fce1dd;
+  border-color: #f1aaa0;
+  color: #93190e;
 }
 /*불필요한 style이라 주석처리*/
 /* .calendar-grid .calendar-day span:before {
@@ -1785,7 +1847,10 @@ body {
     align-items: center;
     gap: 2px;
   }
-  .calendar-grid .calendar-day span {
+  .calendar-grid .calendar-day span,
+  .calendar-grid .calendar-day .calendar-day-title,
+  .calendar-grid .calendar-day .calendar-day-today {
+    /* 모바일: 칸에는 날짜 숫자와 점만. 오늘은 주황 테두리로 구분 */
     display: none;
   }
   .calendar-grid .calendar-day.has-entry:after {
@@ -1981,38 +2046,12 @@ body {
   }
 }
 @container (max-width:1000px) {
-  .calendar-layout {
+  /* 요약과 상세를 위아래로. 날짜를 누르면 바로 보이게 상세를 먼저 */
+  .calendar-detail-row {
     grid-template-columns: minmax(0, 1fr);
   }
-  .calendar-layout .calendar-grid {
-    gap: 4px;
-  }
-  .calendar-layout .calendar-grid .calendar-day {
-    min-height: 50px;
-    padding: 6px;
-    border-radius: 12px;
-    align-items: center;
-    gap: 2px;
-  }
-  .calendar-layout .calendar-grid .calendar-day span {
-    display: none;
-  }
-  .calendar-layout .calendar-grid .calendar-day.has-entry:after {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-    background: #1b8a55;
-    margin-top: 2px;
-  }
-  .calendar-layout .calendar-grid .calendar-day.has-entry.is-waiting:after {
-    background: #c98a00;
-  }
-  .calendar-layout .calendar-grid .calendar-day.has-entry.is-fix-requested:after {
-    background: #c4311f;
-  }
-  .calendar-layout .calendar-grid .calendar-day.has-entry.is-draft:after {
-    background: #7a8680;
+  .calendar-detail-row .calendar-day-detail {
+    order: -1;
   }
 }
 @container (max-width:800px) {
