@@ -6,7 +6,7 @@ import LibraryHeader from "../components/LibraryHeader";
 import UserLayout from "../components/UserLayout";
 import { deleteReadingLog } from "../api/readingLogs";
 import {
-  EDIT_LABELS, READING_STATUS_ORDER, isDeletableRecord, isEditableRecord, readingStatusChip, readingStatusLabel,
+  EDIT_LABELS, READING_STATUS_ORDER, countUnsubmittedReviews, isDeletableRecord, isEditableRecord, readingStatusChip, readingStatusLabel,
 } from "../constants/readingStatus";
 import { bookByline, useLibraryRecords, type LibraryRecord } from "../hooks/useLibraryRecords";
 import "./Library.css";
@@ -20,12 +20,17 @@ export default function Library() {
   const [searchParams, setSearchParams] = useSearchParams();
   const bookFilter = Number(searchParams.get("book")) || null;
   const { records, loading, error, removeRecord } = useLibraryRecords();
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  // 홈의 "제출하지 않은 서평" 안내에서 오면(?status=DRAFT) 그 상태만 보여 줍니다.
+  const [statusFilter, setStatusFilter] = useState<string | null>(() => {
+    const status = searchParams.get("status");
+    return READING_STATUS_ORDER.some((item) => item === status) ? status : null;
+  });
   const [query, setQuery] = useState("");
   const [actionError, setActionError] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const newestFirst = useMemo(() => [...records].reverse(), [records]);
+  const unsubmitted = countUnsubmittedReviews(records);
   const filterBookTitle = bookFilter ? records.find((record) => record.enrollmentBookId === bookFilter)?.bookTitle : undefined;
 
   const visible = newestFirst.filter((record) => {
@@ -55,6 +60,12 @@ export default function Library() {
       <section className="content-section is-top">
         {navigationNotice && <p className="notice notice--success" role="status">{navigationNotice}</p>}
         <LibraryHeader active="cards" />
+        {unsubmitted > 0 && (
+          <p className="library-unsubmitted" role="status">
+            <span>제출하지 않은 서평 <b>{unsubmitted}편</b>이 남았어요.</span>
+            {statusFilter !== "DRAFT" && <button type="button" onClick={() => setStatusFilter("DRAFT")}>모아 보기</button>}
+          </p>
+        )}
 
         <div className="library-toolbar">
           <input

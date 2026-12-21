@@ -6,6 +6,8 @@ import { getCurrentEnrollment } from "../api/enrollments";
 import { formatCourseName } from "../api/currentRound";
 import { getEnrollmentProgress, getReadingCalendar, type EnrollmentProgress, type ReadingCalendar } from "../api/calendar";
 import { apiFetch } from "../api/client";
+import { getMyReadingLogs } from "../api/myReadingLogs";
+import { countUnsubmittedReviews, displayStatus } from "../constants/readingStatus";
 import Chip from "../components/Chip";
 import Cover from "../components/Cover";
 import Icon from "../components/Icon";
@@ -15,7 +17,7 @@ import UserLayout from "../components/UserLayout";
 import useScrollReveal from "../hooks/useScrollReveal";
 import "./home.css";
 
-type RecentLog = { id: number; readingLogId?: number; bookTitle: string; author?: string; startPage?: number; endPage?: number; readDate?: string; status: string };
+type RecentLog = { id: number; readingLogId?: number; bookTitle: string; author?: string; startPage?: number; endPage?: number; readDate?: string; status: string; reviewLength?: number };
 type Notice = { id: number; title: string; message?: string; description?: string; createdAt?: string; status?: string; read?: boolean; isRead?: boolean };
 const number = (n: number) => new Intl.NumberFormat("ko-KR").format(n);
 const dateLabel = (value?: string) => value ? new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" }).format(new Date(`${value.slice(0, 10)}T00:00:00`)) : "날짜 정보 없음";
@@ -55,6 +57,7 @@ export default function Home() {
   const [books, setBooks] = useState<LibraryBook[]>([]);
   const [logs, setLogs] = useState<RecentLog[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
+  const [unsubmitted, setUnsubmitted] = useState(0);
   const [calendar, setCalendar] = useState<ReadingCalendar | null>(null);
   const [loadError, setLoadError] = useState("");
   const carousel = useRef<HTMLDivElement>(null);
@@ -79,12 +82,15 @@ export default function Home() {
         const calendarTask = getReadingCalendar(year, month, signal).catch(() => null);
         const recentTask = apiFetch(`/api/enrollments/${enrollment.id}/recent-logs`, { signal }).then(async (r) => r.ok ? unwrapList<RecentLog>(await r.json(), ["logs", "items", "content"]) : [] as RecentLog[]).catch(() => [] as RecentLog[]);
         const noticesTask = apiFetch("/api/notifications", { signal }).then(async (r) => r.ok ? unwrapList<Notice>(await r.json(), ["notifications", "items", "content"]) : [] as Notice[]).catch(() => [] as Notice[]);
-        const [progressData, calendarData, recentData, noticeData] = await Promise.all([progressTask, calendarTask, recentTask, noticesTask]);
+        // 제출하지 않은 서평 수는 내 독서기록 전체로 셉니다 (서평 500자 이상인 저장 기록).
+        const unsubmittedTask = getMyReadingLogs(signal).then((result) => countUnsubmittedReviews(result?.logs ?? [])).catch(() => 0);
+        const [progressData, calendarData, recentData, noticeData, unsubmittedCount] = await Promise.all([progressTask, calendarTask, recentTask, noticesTask, unsubmittedTask]);
         if (signal.aborted) return;
         setProgress(progressData);
         setCalendar(calendarData);
         setLogs(recentData);
         setNotices(noticeData);
+        setUnsubmitted(unsubmittedCount);
       } catch (error) {
         if (!signal.aborted) setLoadError(error instanceof Error ? error.message : "홈 정보를 불러오지 못했습니다.");
       }
@@ -114,6 +120,7 @@ export default function Home() {
       <h1>{name}님,<br />오늘도 한 쪽부터</h1>
       <p>{progress ? `결승까지 ${Math.max(0, targetKm - progress.readKm).toFixed(2)}km 남았어요. 승인된 기록만 거리에 반영돼요.` : "오늘 읽은 한 쪽이 완주의 기록이 돼요."}</p>
       <div className="home-actions"><Link to="/records/new" className="home-button light">독서기록 쓰기</Link><Link to="/register" className="home-button outline">도서 등록</Link></div>
+      {unsubmitted > 0 && <Link to="/library?status=DRAFT" className="home-unsubmitted">제출하지 않은 서평 {unsubmitted}편이 남았어요 →</Link>}
     </div></section>
 
     <section className="home-overview" data-scroll-reveal><div className="home-section-intro"><h2>내 기록<br />한눈에</h2><p>{progress ? `${progress.course.name} 완주까지, 세 가지 기준을 모두 채우면 자동으로 완주 승인 대기가 돼요.` : "참가 신청 후 독서 기록 현황을 확인할 수 있어요."}</p>{progress && <><div className="home-progress-track"><i style={{ width: `${kmPercent}%` }} /><b style={{ left: `${kmPercent}%` }} /></div><div className="home-track-label"><span>0km</span><span>{Math.max(0, targetKm - progress.readKm).toFixed(2)}km 결승</span></div><Link to="/course-change" className="home-text-link">코스 변경</Link></>}</div>
@@ -155,10 +162,10 @@ export default function Home() {
 </section>
 
     <section className="home-steps" data-scroll-reveal><div className="home-step-art"><Tower w={460} /><Link to="/rules" className="home-step-badge">대회 요강<br />보기</Link></div><div className="home-step-copy"><div><h2>이렇게<br />참여해요</h2><p>책을 읽고, 기록하고, 제출하는 과정을 한 곳에서 끝내요.</p></div><ul>{[
-      ["camera", "도서 등록", "바코드 촬영이나 제목 검색으로 책 정보를 자동으로 채워요.", "/register"], ["pen", "독서기록 작성", "읽은 쪽과 글귀, 500자 이상 서평을 남겨요.", "/records/new"], ["send", "임시저장 · 일괄 제출", "내 서재에서 기록을 모아 관리자에게 제출해요.", "/library"], ["bell", "심사 결과 확인", "승인 · 보완요청 결과를 알림으로 받아요.", "/notifications"], ["award", "완주 인증서 · 상장", "기준을 채우면 관리자 승인 뒤 인증서를 받아요.", "/certificate"],
+      ["camera", "도서 등록", "바코드 촬영이나 제목 검색으로 책 정보를 자동으로 채워요.", "/register"], ["pen", "독서기록 작성", "읽은 쪽과 글귀, 500자 이상 서평을 남겨요.", "/records/new"], ["send", "저장 · 서평 제출", "서평을 500자 이상 쓰면 제출해서 관리자 심사를 받아요.", "/library"], ["bell", "심사 결과 확인", "승인 · 보완요청 결과를 알림으로 받아요.", "/notifications"], ["award", "완주 인증서 · 상장", "기준을 채우면 관리자 승인 뒤 인증서를 받아요.", "/certificate"],
     ].map(([icon, title, description, href]) => <li key={title}><span className="home-step-icon"><Icon n={icon as IconName} s={22} sw={1.8} /></span><div><b>{title}</b><p>{description}</p></div><Link to={href} aria-label={`${title} 페이지로 이동`}><Icon n="arrow" s={18} sw={1.8} /></Link></li>)}</ul></div></section>
 
-    <section className="home-feed" data-scroll-reveal><div className="home-feed-card"><header><h2>최근 기록</h2><Link to="/library" className="home-text-link">모두 보기 →</Link></header><ul>{logs.slice(0, 4).map((log) => { const status = statusInfo(log.status); return <li key={log.readingLogId ?? log.id}><Cover ch={log.bookTitle?.slice(0, 1) ?? "책"} /><div><b>{log.bookTitle}</b><span>{log.author ? `${log.author} · ` : ""}{log.startPage != null ? `${number(log.startPage)}–${number(log.endPage ?? log.startPage)}쪽 · ` : ""}{dateLabel(log.readDate)}</span></div><Chip k={status.chip}>{status.label}</Chip><Link to="/library" className="home-text-link">보기</Link></li>; })}{logs.length === 0 && <li className="home-empty">최근 독서 기록이 없어요.</li>}</ul></div><aside className="home-feed-card notices"><header><h2>알림</h2><Chip k="fix">새 알림 {unread}</Chip></header><ul>{notices.slice(0, 3).map((notice) => <li key={notice.id}><div><b>{notice.title}</b><span>{notice.message ?? notice.description ?? dateLabel(notice.createdAt)}</span></div>{notice.status && <Chip k={statusInfo(notice.status).chip}>{statusInfo(notice.status).label}</Chip>}</li>)}{notices.length === 0 && <li className="home-empty">새 알림이 없어요.</li>}</ul><Link to="/notifications" className="home-button dark full">알림 모두 보기</Link></aside></section>
+    <section className="home-feed" data-scroll-reveal><div className="home-feed-card"><header><h2>최근 기록</h2><Link to="/library" className="home-text-link">모두 보기 →</Link></header><ul>{logs.slice(0, 4).map((log) => { const status = statusInfo(displayStatus(log.status, log.reviewLength)); return <li key={log.readingLogId ?? log.id}><Cover ch={log.bookTitle?.slice(0, 1) ?? "책"} /><div><b>{log.bookTitle}</b><span>{log.author ? `${log.author} · ` : ""}{log.startPage != null ? `${number(log.startPage)}–${number(log.endPage ?? log.startPage)}쪽 · ` : ""}{dateLabel(log.readDate)}</span></div><Chip k={status.chip}>{status.label}</Chip><Link to="/library" className="home-text-link">보기</Link></li>; })}{logs.length === 0 && <li className="home-empty">최근 독서 기록이 없어요.</li>}</ul></div><aside className="home-feed-card notices"><header><h2>알림</h2><Chip k="fix">새 알림 {unread}</Chip></header><ul>{notices.slice(0, 3).map((notice) => <li key={notice.id}><div><b>{notice.title}</b><span>{notice.message ?? notice.description ?? dateLabel(notice.createdAt)}</span></div>{notice.status && <Chip k={statusInfo(notice.status).chip}>{statusInfo(notice.status).label}</Chip>}</li>)}{notices.length === 0 && <li className="home-empty">새 알림이 없어요.</li>}</ul><Link to="/notifications" className="home-button dark full">알림 모두 보기</Link></aside></section>
 
     <section className="home-calendar" data-scroll-reveal><div className="home-calendar-summary"><h2>{month}월,<br />읽은 날을 모았어요</h2><p>{calendar ? `${number(calendar.summary.pages)}쪽 · ${number(calendar.summary.books)}권 · 이달의 독서 기록이에요.` : "이번 달 독서 기록을 달력에서 확인해요."}</p><div><span>이번 달 독서 일수</span><b>{calendar ? `${calendar.summary.readDays}일` : "불러오는 중"}</b></div><div><span>이달의 쪽수</span><b>{calendar ? `${number(calendar.summary.pages)}쪽` : "—"}</b></div><div className="home-actions"><Link to="/calendar" className="home-button light">독서달력 보기</Link><Link to="/rules" className="home-button outline">대회 요강</Link></div></div><div className="home-calendar-grid">{["일", "월", "화", "수", "목", "금", "토"].map((day) => <b className="home-calendar-weekday" key={day}>{day}</b>)}{calendarDays}</div></section>
   </main></UserLayout>;
