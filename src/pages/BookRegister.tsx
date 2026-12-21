@@ -598,7 +598,7 @@ export default function BookRegister() {
                   type="text"
                   value={registrationNo}
                   onChange={(event) => setRegistrationNo(event.target.value)}
-                  placeholder="도서관 책등 라벨의 등록번호"
+                  placeholder="도서관 책 표지의 바코드 아래의 숫자를 기입하세요"
                   maxLength={30}
                   required
                 />
