@@ -388,17 +388,27 @@ body.content-zoomed-more .page-content :is(.home-section-intro p, .home-track-la
 .grid--three-two-columns {
   grid-template-columns: 3fr 2fr;
 }
-/* 독서달력: 달력은 한 줄 전체, 아래 줄에 월별 독서 요약(1) : 날짜 상세(3) */
+/* 독서달력: 요약 카드, 달력(한 줄 전체), 날짜 상세를 카드 간격(24px)으로 쌓음 */
+.calendar-page-body,
 .calendar-layout {
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
-.calendar-detail-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-  gap: 24px;
-  align-items: start;
+/* 달력 머리: 이전 달 · 연월 · 다음 달을 한 줄로 */
+.calendar-layout .space-between-row > .action-group {
+  flex-wrap: nowrap;
+}
+.calendar-layout .space-between-row .section-title {
+  white-space: nowrap;
+}
+@container (max-width:480px) {
+  .calendar-layout .space-between-row .section-title {
+    font-size: 22px;
+  }
+  .calendar-layout .space-between-row > .action-group {
+    gap: 6px;
+  }
 }
 .grid--two-three-columns {
   grid-template-columns: 2fr 3fr;
@@ -940,13 +950,6 @@ td {
 /* 칸 안의 "외 N건"은 오른쪽 정렬 */
 .calendar-grid .calendar-day .calendar-day-more {
   align-self: flex-end;
-}
-/* 범례의 일반 기록 알약 (달력 칸 밖이라 따로 지정) */
-.calendar-day-title.is-plain {
-  padding: 1px 8px;
-  border: 1px solid #d5e2db;
-  border-radius: 999px;
-  background: #fff;
 }
 /* 서평 기록: 같은 알약 모양에 상태 색 (상태 칩과 같은 색) */
 .calendar-day-title.is-review,
@@ -2043,15 +2046,6 @@ body {
   }
   .call-to-action .section-title {
     font-size: 32px;
-  }
-}
-@container (max-width:1000px) {
-  /* 요약과 상세를 위아래로. 날짜를 누르면 바로 보이게 상세를 먼저 */
-  .calendar-detail-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .calendar-detail-row .calendar-day-detail {
-    order: -1;
   }
 }
 @container (max-width:800px) {
