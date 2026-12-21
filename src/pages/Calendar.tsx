@@ -109,11 +109,16 @@ export default function Calendar() {
   const calendarDays: Array<number | null> = [
     ...Array.from({ length: firstWeekday }, () => null),
     ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
+    // 마지막 주 남는 자리를 빈 칸으로 채워 흰 칸 영역을 직사각형으로
+    ...Array.from({ length: (7 - ((firstWeekday + daysInMonth) % 7)) % 7 }, () => null),
   ];
   const today = new Date();
   const monthLabel = `${year}년 ${monthNumber}월`;
   // 상세는 연 날짜가 있는 주의 마지막 칸(토요일, 마지막 주는 말일) 다음에 넣음
   const openIndex = openDay === null ? -1 : firstWeekday + openDay - 1;
+  // 안쪽 구분 선만 긋기 위해 마지막 열·마지막 줄 칸을 표시 (바깥 테두리는 없음)
+  const lastRowStart = Math.floor((calendarDays.length - 1) / 7) * 7;
+  const edgeClass = (index: number) => `${index % 7 === 6 || index === calendarDays.length - 1 ? " is-col-last" : ""}${index >= lastRowStart ? " is-row-last" : ""}${index === 0 ? " is-corner-tl" : ""}${index === 6 ? " is-corner-tr" : ""}${index === lastRowStart ? " is-corner-bl" : ""}${index === calendarDays.length - 1 ? " is-corner-br" : ""}`;
   const detailAfterIndex = openIndex < 0 ? -1 : Math.min(Math.floor(openIndex / 7) * 7 + 6, calendarDays.length - 1);
   const moveMonth = (amount: number) => {
     setMonth(new Date(year, month.getMonth() + amount, 1));
@@ -133,6 +138,7 @@ export default function Calendar() {
     const entry = dayByDate.get(dateKey(day));
     return (
       <div key="detail" id="calendar-day-detail" className="calendar-inline-detail" role="region" aria-label={`${label} 기록`}>
+        <div className="calendar-inline-detail-box">
         <div className="calendar-inline-detail-header">
           <h3 className="card-title">{label}</h3>
           <button type="button" onClick={() => setOpenDay(null)} className="calendar-inline-detail-close"><Icon n="x" s={14} sw={2} />닫기</button>
@@ -141,6 +147,7 @@ export default function Calendar() {
           ? <div className="calendar-inline-detail-logs">{entry.logs.map(renderLog)}</div>
           : <p className="text-muted calendar-inline-detail-empty">이날 등록된 독서 기록이 없어요.</p>}
         <div className="action-group calendar-inline-detail-actions"><Link to={`/records/new?date=${dateKey(day)}`} className="button">이날 기록 추가</Link></div>
+        </div>
       </div>
     );
   };
@@ -200,12 +207,12 @@ export default function Calendar() {
                 {["일", "월", "화", "수", "목", "금", "토"].map((weekday) => <div className="calendar-weekday" key={weekday}>{weekday}</div>)}
                 {calendarDays.flatMap((day, index) => {
                   const detail = index === detailAfterIndex && openDay !== null ? [renderDetail(openDay)] : [];
-                  if (day === null) return [<div className="calendar-day is-empty" key={`empty-${index}`} />, ...detail];
+                  if (day === null) return [<div className={`calendar-day is-empty${edgeClass(index)}`} key={`empty-${index}`} />, ...detail];
                   const date = new Date(year, month.getMonth(), day);
                   const isSelected = day === openDay;
                   const isToday = date.toDateString() === today.toDateString();
                   const entry: CalendarDay | undefined = dayByDate.get(dateKey(day));
-                  return [<button type="button" key={day} className={`calendar-day${entry ? " has-entry" : ""}${isToday ? " is-today" : ""}${isSelected ? " is-selected" : ""}`} aria-expanded={isSelected} aria-controls={isSelected ? "calendar-day-detail" : undefined} aria-label={`${monthNumber}월 ${day}일${entry ? `, ${entry.logs.length}개 기록, ${entry.pages}쪽` : ""}${isToday ? " 오늘" : ""}`} onClick={() => toggleDay(day)}>
+                  return [<button type="button" key={day} className={`calendar-day${edgeClass(index)}${entry ? " has-entry" : ""}${isToday ? " is-today" : ""}${isSelected ? " is-selected" : ""}`} aria-expanded={isSelected} aria-controls={isSelected ? "calendar-day-detail" : undefined} aria-label={`${monthNumber}월 ${day}일${entry ? `, ${entry.logs.length}개 기록, ${entry.pages}쪽` : ""}${isToday ? " 오늘" : ""}`} onClick={() => toggleDay(day)}>
                     <b className="calendar-day-number">{day}{isToday && <i className="calendar-day-today"> · 오늘</i>}</b>
                     {entry?.logs.slice(0, 2).map((log) => {
                       const tone = reviewTone(log);

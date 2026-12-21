@@ -402,10 +402,13 @@ body.content-zoomed-more .page-content :is(.home-section-intro p, .home-track-la
 /* 날짜를 누르면 그 주 바로 아래에 7칸 전체 너비로 열리는 상세 */
 .calendar-grid .calendar-inline-detail {
   grid-column: 1 / -1;
+}
+/* 상세 상자 (옅은 초록). 바깥 .calendar-inline-detail은 흰 틀 */
+.calendar-grid .calendar-inline-detail-box {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin: 4px 0 8px;
+  margin: 0;
   padding: 20px 24px;
   /* 달력 바탕과 어울리게 흰색 대신 옅은 초록 */
   border: 1.5px solid #b9d8c7;
@@ -483,7 +486,7 @@ body.content-zoomed-more .page-content :is(.home-section-intro p, .home-track-la
   justify-content: flex-end;
 }
 @container (max-width:800px) {
-  .calendar-grid .calendar-inline-detail {
+  .calendar-grid .calendar-inline-detail-box {
     padding: 16px;
     border-radius: 12px;
   }
@@ -1019,16 +1022,71 @@ td {
 .calendar-grid .calendar-day.is-today {
   border: 2px solid #c2410c;
 }
-/* 독서달력: 기록한 날도 흰 칸으로 띄우지 않음. 알약(웹)과 점(모바일)이 기록 표시.
+/* 독서달력: 칸 사이 안쪽에만 구분 선. 바깥 테두리는 없음.
+   칸은 흰 바탕, 오늘·선택은 칸 크기에 맞춘 둥근 테두리(::before)로 표시.
    홈의 작은 달력(.is-small)은 그대로 */
-.calendar-layout .calendar-grid .calendar-day.has-entry:not(.is-selected):not(.is-today) {
-  background: #f2f6f3;
-  border-color: transparent;
+.calendar-layout .calendar-grid {
+  row-gap: 0;
+  column-gap: 0;
 }
-/* 누를 수 있는 칸임을 알리게 마우스를 올리면 옅은 흰 바탕 */
-.calendar-layout .calendar-grid button.calendar-day:not(.is-selected):hover {
-  background: #fafcfb;
-  border-color: #d5e2db;
+.calendar-layout .calendar-grid .calendar-day {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  border-right: 1px solid #dbe5df;
+  border-bottom: 1px solid #dbe5df;
+}
+/* 공통 오늘·선택 규칙(테두리 색, 바탕)이 구분 선을 덮지 않게 */
+.calendar-layout .calendar-grid .calendar-day.is-today,
+.calendar-layout .calendar-grid .calendar-day.is-selected {
+  background: #fff;
+  border-color: #dbe5df;
+}
+/* 흰 칸 영역의 네 모서리만 둥글게 */
+.calendar-layout .calendar-grid .calendar-day.is-corner-tl { border-top-left-radius: 12px; }
+.calendar-layout .calendar-grid .calendar-day.is-corner-tr { border-top-right-radius: 12px; }
+.calendar-layout .calendar-grid .calendar-day.is-corner-bl { border-bottom-left-radius: 12px; }
+.calendar-layout .calendar-grid .calendar-day.is-corner-br { border-bottom-right-radius: 12px; }
+.calendar-layout .calendar-grid .calendar-day.is-col-last {
+  border-right: 0;
+}
+.calendar-layout .calendar-grid .calendar-day.is-row-last {
+  border-bottom: 0;
+}
+/* 오늘·선택: 칸 크기에 맞춘 둥근 테두리만 (바탕 없음) */
+.calendar-layout .calendar-grid .calendar-day.is-today::before,
+.calendar-layout .calendar-grid .calendar-day.is-selected::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #e0793d;
+  border-radius: 12px;
+  pointer-events: none;
+}
+.calendar-layout .calendar-grid .calendar-day.is-selected::before {
+  border-color: #2f7d5f;
+}
+/* 요일 줄: 흰 바탕 띠 (양끝만 둥글게) */
+.calendar-layout .calendar-grid .calendar-weekday {
+  padding: 8px 0;
+  margin-bottom: 4px;
+  background: #fff;
+}
+.calendar-layout .calendar-grid .calendar-weekday:first-child {
+  border-radius: 10px 0 0 10px;
+}
+.calendar-layout .calendar-grid .calendar-weekday:nth-child(7) {
+  border-radius: 0 10px 10px 0;
+}
+.calendar-layout .calendar-grid button.calendar-day:hover {
+  background: #f5faf7;
+}
+/* 상세 바깥 틀: 흰 칸과 이어지는 흰 바탕, 아래에 구분 선 */
+.calendar-layout .calendar-grid .calendar-inline-detail {
+  padding: 8px;
+  background: #fff;
+  border-bottom: 1px solid #dbe5df;
 }
 .calendar-grid .calendar-day.is-selected {
   background: #e7f2ec;
