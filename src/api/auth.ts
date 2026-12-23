@@ -1,4 +1,5 @@
 import { apiFetch, clearAuthToken } from "./client";
+import { normalizePrivacyPolicy } from "./privacyPolicy";
 
 export interface AuthUser {
   id: number;
@@ -109,7 +110,7 @@ export async function getPrivacyPolicy(signal?: AbortSignal): Promise<PrivacyPol
     throw new Error("개인정보 처리방침을 불러오지 못했어요. API 서버 연결을 확인해 주세요.");
   }
   if (!response.ok) throw await readApiError(response);
-  return response.json() as Promise<PrivacyPolicy>;
+  return normalizePrivacyPolicy(await response.json());
 }
 
 export async function getPrivacyConsent(signal?: AbortSignal): Promise<PrivacyConsent> {
