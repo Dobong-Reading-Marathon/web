@@ -83,9 +83,9 @@ select {
 }
 .site-header {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) auto;
+  grid-template-columns: 190px auto minmax(0, 1fr);
   align-items: center;
-  gap: 24px;
+  gap: 8px;
   height: 76px;
   padding: 0 40px;
   border-bottom: 1px solid #e4ebe6;
@@ -113,20 +113,21 @@ select {
 }
 .primary-navigation {
   display: flex;
-  gap: 4px;
+  gap: 0;
   min-width: 0;
   justify-content: flex-start;
 }
 .primary-navigation a {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: 42px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 999px;
   color: #47564f;
   font-weight: 500;
 }
+.mobile-faq-link { display: none; }
 .primary-navigation a.is-active {
   background: #e7f2ec;
   color: #2f7d5f;
@@ -137,7 +138,7 @@ select {
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
-  margin-left: auto;
+  margin-left: 0;
 }
 .content-zoom-button {
   min-height: 38px;
@@ -1400,9 +1401,12 @@ body {
   border-radius: 0;
 }
 .site-header {
-  padding-inline: max(40px, calc((100% - 1200px) / 2));
+  padding-inline: clamp(20px, 2.6vw, 42px);
   height: 84px;
   border-bottom: 1px solid #e9efeb;
+}
+.primary-navigation {
+  gap: 6px;
 }
 .content-section {
   padding-inline: max(40px, calc((100% - 1200px) / 2));
@@ -1902,6 +1906,18 @@ body {
   .site-header .header-actions .button {
     display: none;
   }
+  .site-header .header-actions .mobile-faq-link {
+    display: inline-flex;
+    min-height: 34px;
+    align-items: center;
+    padding: 0 10px;
+    border: 1px solid #cbd8d0;
+    border-radius: 999px;
+    color: #244236;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+  }
   .site-header .header-actions { gap: 6px; }
   .site-header .content-zoom-button { min-height: 36px; padding: 0 10px; font-size: 12px; }
   .site-header .site-brand {
@@ -2179,11 +2195,12 @@ body {
     display: none;
   }
   .primary-navigation {
-    gap: 0;
+    gap: 4px;
   }
   .primary-navigation a {
     white-space: nowrap;
-    padding: 0 10px;
+    padding: 0 9px;
+    font-size: 12px;
   }
   .primary-navigation a svg {
     display: none;

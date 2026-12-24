@@ -11,6 +11,7 @@ import Login from "./pages/Login.tsx";
 import Signup from "./pages/Signup.tsx";
 import PrivacyPolicyPage from "./pages/PrivacyPolicy.tsx";
 import Notifications from "./pages/Notifications.tsx";
+import Faq from "./pages/Faq.tsx";
 
 import ReadingRecord from "./pages/ReadingRecord.tsx";
 
@@ -91,6 +92,7 @@ export default function App() {
         <Route path="/library/books" element={<RequireUser><LibraryBooks /></RequireUser>} />
         <Route path="/calendar" element={<RequireUser><Calendar /></RequireUser>} />
         <Route path="/rules" element={<Rules />} />
+        <Route path="/faq" element={<Faq />} />
         <Route path="/join" element={<RequireUser><Join /></RequireUser>} />
         <Route path="/course-change" element={<RequireUser><CourseChange /></RequireUser>} />
         <Route path="/certificate" element={<RequireUser><Certificate /></RequireUser>} />

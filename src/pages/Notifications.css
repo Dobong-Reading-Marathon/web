@@ -208,6 +208,42 @@
   line-height: 1.5;
 }
 
+.notification-copy small {
+  display: block;
+  margin-top: 5px;
+  color: #77817c;
+  font-size: 10px;
+}
+
+.notification-read-button {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid #b8cec1;
+  border-radius: 999px;
+  color: #17634f;
+  background: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.notification-read-button:disabled {
+  cursor: wait;
+  opacity: .55;
+}
+
+.notifications-error {
+  margin: 12px 0;
+  color: #a13f35;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.notifications-settings-panel > p {
+  color: #52645a;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
 .status-badge {
   flex: 0 0 auto;
   padding: 6px 10px;
