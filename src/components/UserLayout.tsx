@@ -6,7 +6,7 @@ import logo from "../assets/logo.png";
 import { getCurrentUser } from "../api/users";
 import { logout } from "../api/auth";
 
-export type UserNav = "home" | "lib" | "cal" | "search" | "rules" | "faq" | "";
+export type UserNav = "home" | "lib" | "cal" | "search" | "my" | "rules" | "faq" | "";
 
 const NAV: { key: UserNav; label: string; to: string; icon: IconName }[] = [
   { key: "home", label: "홈", to: "/", icon: "home" },
@@ -157,13 +157,13 @@ export function TabBar({ active }: { active: UserNav }) {
   );
   return (
     <nav className="mobile-tab-bar" aria-label="하단 메뉴">
-      {tab("home", "홈", "/", "home")}
       {tab("lib", "내 서재", "/library", "book")}
+      {tab("cal", "달력", "/calendar", "cal")}
       <Link className="quick-write-button" to="/records/new" aria-label="기록 쓰기">
         <Icon n="pen" s={24} />
       </Link>
-      {tab("cal", "달력", "/calendar", "cal")}
       {tab("search", "검색", "/search", "search")}
+      {tab("my", "My", "/my", "user")}
     </nav>
   );
 }
