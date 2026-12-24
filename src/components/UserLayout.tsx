@@ -6,7 +6,7 @@ import logo from "../assets/logo.png";
 import { getCurrentUser } from "../api/users";
 import { logout } from "../api/auth";
 
-export type UserNav = "home" | "lib" | "cal" | "search" | "rules" | "";
+export type UserNav = "home" | "lib" | "cal" | "search" | "rules" | "faq" | "";
 
 const NAV: { key: UserNav; label: string; to: string; icon: IconName }[] = [
   { key: "home", label: "홈", to: "/", icon: "home" },
@@ -64,8 +64,12 @@ function UserHeader({ active }: { active: UserNav }) {
         <Link to="/rules" className={active === "rules" ? "is-active" : ""}>
           대회 요강
         </Link>
+        <Link to="/faq" className={active === "faq" ? "is-active" : ""}>
+          FAQ 게시판
+        </Link>
       </nav>
       <div className="header-actions">
+        <Link className="mobile-faq-link" to="/faq">FAQ</Link>
         <button
           className="content-zoom-button"
           type="button"
@@ -114,8 +118,10 @@ export function PlainHeader() {
       <nav className="primary-navigation" aria-label="주요 메뉴">
         <span style={{ flex: 1 }} />
         <Link to="/rules">대회 요강</Link>
+        <Link to="/faq">FAQ 게시판</Link>
       </nav>
       <div className="header-actions">
+        <Link className="mobile-faq-link" to="/faq">FAQ</Link>
         <button
           className="content-zoom-button"
           type="button"
