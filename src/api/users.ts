@@ -2,7 +2,9 @@ import { apiFetch } from "./client";
 
 export interface CurrentUser {
   id: number;
+  loginId: string;
   name: string;
+  phone?: string;
   mustChangePassword?: boolean;
   reminderAgreed?: boolean;
 }
