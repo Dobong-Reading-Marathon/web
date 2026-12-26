@@ -113,10 +113,27 @@ export default function BookRegister() {
     return () => controller.abort();
   }, []);
 
+  // 안내 문구와 등록 완료 상태를 함께 지워 등록 버튼이 다시 보이게 한다.
+  function clearResult() {
+    setMessage("");
+    setIsRegistered(false);
+  }
+
+  // 등록한 책의 정보(특히 ISBN, 등록번호)가 다음 책에 섞이지 않게 비운다.
+  function resetBookForm() {
+    setSelectedBook(null);
+    setTitle("");
+    setAuthor("");
+    setPages("");
+    setIsbn("");
+    setRegistrationNo("");
+    setIsChildrenBook(false);
+  }
+
   function startCamera() {
     setIsbnMode(false);
     setShowIsbnInput(false);
-    setMessage("");
+    clearResult();
     setCameraMessage("");
     if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
       setCameraMessage("이 브라우저에서는 카메라를 사용할 수 없어요. ISBN을 직접 입력해 주세요.");
@@ -219,11 +236,12 @@ export default function BookRegister() {
     setRegistrationNo("");
     setIsChildrenBook(false);
 
-    setMessage("");
+    clearResult();
   }
 
   async function handleTitleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    clearResult();
     const query = titleQuery.trim();
     if (!query) {
       setSubmittedQuery("");
@@ -233,7 +251,6 @@ export default function BookRegister() {
     }
 
     setIsSearching(true);
-    setMessage("");
     try {
       const results = await searchBooks(query);
       setSubmittedQuery(query);
@@ -249,6 +266,7 @@ export default function BookRegister() {
 
   async function handleIsbnSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    clearResult();
 
     const normalizedIsbn = isbn.replace(/\D/g, "").trim();
     if (normalizedIsbn.length !== 13) {
@@ -257,7 +275,6 @@ export default function BookRegister() {
     }
 
     setIsSearching(true);
-    setMessage("");
     try {
       const foundBook = toBook(await lookupBookByIsbn(normalizedIsbn));
       selectBook(foundBook);
@@ -320,6 +337,7 @@ export default function BookRegister() {
 
       setMessage(`‘${registeredBook.title}’이(가) 내 서재에 등록됐어요.`);
       setIsRegistered(true);
+      resetBookForm();
     } catch (error) {
       if (error instanceof BookApiError && error.fieldErrors.length > 0) {
         setMessage(error.fieldErrors.map(({ message: fieldMessage }) => fieldMessage).join(" "));
@@ -412,7 +430,7 @@ export default function BookRegister() {
                   setIsbnMode(true);
                   setShowIsbnInput(true);
                   setCameraMessage("");
-                  setMessage("");
+                  clearResult();
                 }}
               >
                 ISBN 직접 입력
@@ -541,7 +559,13 @@ export default function BookRegister() {
               <p>표지는 검색 결과에서 선택하면 표시돼요.</p>
             </div>
 
-            <form className="register-form" onSubmit={handleRegister}>
+            <form
+              className="register-form"
+              onSubmit={handleRegister}
+              onChange={() => {
+                if (isRegistered) clearResult();
+              }}
+            >
               <label className="register-field">
                 <span>
                   도서명 <b>필수</b>
