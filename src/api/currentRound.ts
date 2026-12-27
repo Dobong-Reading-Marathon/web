@@ -17,9 +17,10 @@ export interface CurrentRound {
   roundNo: number;
   startDate: string;
   endDate: string;
-  applyStart: string;
-  applyEnd: string;
+  applyStart: string | null;
+  applyEnd: string | null;
   applyOpen: boolean;
+  awardText?: string | null;
   courses: Course[];
 }
 

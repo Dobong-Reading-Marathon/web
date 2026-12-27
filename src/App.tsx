@@ -12,6 +12,8 @@ import Signup from "./pages/Signup.tsx";
 import PrivacyPolicyPage from "./pages/PrivacyPolicy.tsx";
 import Notifications from "./pages/Notifications.tsx";
 import Faq from "./pages/Faq.tsx";
+import MyFaqQuestions from "./pages/MyFaqQuestions.tsx";
+import AddFaqQuestion from "./pages/AddFaqQuestion.tsx";
 import MyPage from "./pages/MyPage.tsx";
 
 import ReadingRecord from "./pages/ReadingRecord.tsx";
@@ -94,6 +96,8 @@ export default function App() {
         <Route path="/calendar" element={<RequireUser><Calendar /></RequireUser>} />
         <Route path="/rules" element={<Rules />} />
         <Route path="/faq" element={<Faq />} />
+        <Route path="/my-questions" element={<RequireUser><MyFaqQuestions /></RequireUser>} />
+        <Route path="/my-questions/new" element={<RequireUser><AddFaqQuestion /></RequireUser>} />
         <Route path="/join" element={<RequireUser><Join /></RequireUser>} />
         <Route path="/course-change" element={<RequireUser><CourseChange /></RequireUser>} />
         <Route path="/certificate" element={<RequireUser><Certificate /></RequireUser>} />
