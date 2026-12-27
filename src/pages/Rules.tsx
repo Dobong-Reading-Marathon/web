@@ -86,9 +86,21 @@ export default function Rules() {
                 gap: "24px",
               }}
             >
-              <b style={{ flex: "none" }}>참가신청 기간 · 기록 제출 마감</b>
+              <b style={{ flex: "none" }}>참가 신청 기간</b>
               <span style={{ textAlign: "right", color: "#38443F" }}>
-                {loading ? "불러오는 중…" : round ? `${formatDate(round.applyStart)} ~ ${formatDate(round.applyEnd)}` : "-"}
+                {loading ? "불러오는 중…" : round ? `${formatDate(round.applyStart ?? round.startDate)} ~ ${formatDate(round.applyEnd ?? round.endDate)}` : "-"}
+              </span>
+            </div>
+            <div className="data-row" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: "24px" }}>
+              <b style={{ flex: "none" }}>참가 신청 상태</b>
+              <span style={{ textAlign: "right", color: "#38443F" }}>
+                {loading ? "확인 중…" : round ? round.applyOpen ? "현재 신청을 받고 있어요." : "현재 신청 기간이 아니에요." : "-"}
+              </span>
+            </div>
+            <div className="data-row" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: "24px" }}>
+              <b style={{ flex: "none" }}>기록 제출 마감</b>
+              <span style={{ textAlign: "right", color: "#38443F" }}>
+                {loading ? "불러오는 중…" : round ? formatDate(round.endDate) : "-"}
               </span>
             </div>
             <div
@@ -101,7 +113,7 @@ export default function Rules() {
             >
               <b style={{ flex: "none" }}>코스 기준</b>
               <span style={{ textAlign: "right", color: "#38443F" }}>
-                {round ? `${round.courses.length}개 코스 · 쪽수·권수·서평 편수를 모두 채우면 완주` : loading ? "코스 정보를 불러오는 중입니다." : "코스 정보를 불러오지 못했습니다."}
+                {round ? `${round.courses.length}개 코스 · 각 코스에 정해진 기준을 모두 채우면 완주` : loading ? "코스 정보를 불러오는 중입니다." : "코스 정보를 불러오지 못했습니다."}
               </span>
             </div>
             <div
@@ -113,9 +125,8 @@ export default function Rules() {
               }}
             >
               <b style={{ flex: "none" }}>시상 내용</b>
-              <span style={{ textAlign: "right", color: "#38443F" }}>
-                매달 우수 서평을 뽑고, 우수 참여자에게는 상장을
-                드려요
+              <span style={{ textAlign: "right", color: "#38443F", whiteSpace: "pre-line" }}>
+                {round?.awardText?.trim() || "시상 안내가 아직 등록되지 않았어요."}
               </span>
             </div>
           </div>

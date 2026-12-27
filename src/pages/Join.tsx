@@ -174,7 +174,7 @@ export default function Join() {
               ) : (
                 <button type="button" className="button button--primary button--extra-large is-large" disabled>참가 신청 기간이 아닙니다</button>
               )}
-              {round && <p className="text-extra-small text-muted">신청 기간: {formatDate(round.applyStart)} ~ {formatDate(round.applyEnd)}</p>}
+              {round && <p className="text-extra-small text-muted">신청 기간: {formatDate(round.applyStart ?? round.startDate)} ~ {formatDate(round.applyEnd ?? round.endDate)}</p>}
               <p className="text-extra-small text-muted">
                 첫 가입이라면 가입 직후 이어서 신청해요. 2년 차부터 기존 회원은
                 가입 없이 로그인 후 바로 신청해요.

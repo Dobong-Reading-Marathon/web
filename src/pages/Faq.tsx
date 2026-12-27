@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import UserLayout, { PlainLayout } from "../components/UserLayout";
 import { getCurrentUser } from "../api/users";
-import { useEffect } from "react";
+import Icon from "../components/Icon";
+import UserLayout, { PlainLayout } from "../components/UserLayout";
 import "./Faq.css";
 
 const FAQS = [
@@ -49,7 +49,7 @@ export default function Faq() {
         <div className="faq-board-heading">
           <div><span>FAQ BOARD</span><h2>무엇이 궁금하신가요?</h2></div>
           <label className="faq-search">
-            <span className="faq-search-icon" aria-hidden="true">⌕</span>
+            <Icon n="search" s={16} />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="질문 검색" aria-label="질문 검색" />
           </label>
         </div>
@@ -65,7 +65,7 @@ export default function Faq() {
                 <span className="faq-number">{String(index + 1).padStart(2, "0")}</span>
                 <span className="faq-category-label">{item.category}</span>
                 <strong>{item.question}</strong>
-                <span className="faq-toggle" aria-hidden="true">+</span>
+                <span className="faq-toggle" aria-hidden="true">&gt;</span>
               </summary>
               <div className="faq-answer"><span>A</span><p>{item.answer}</p></div>
             </details>
@@ -74,8 +74,14 @@ export default function Faq() {
         </div>
       </section>
 
+      <section className="faq-questions-link">
+        <Link className="faq-primary-button faq-my-questions-button" to={isMember ? "/my-questions" : "/login"}>
+          {isMember ? "내 질문 모아보기" : "로그인하고 질문하기"}
+        </Link>
+      </section>
+
       <aside className="faq-contact">
-        <div><span className="faq-contact-icon">✉</span><div><h2>찾는 답변이 없나요?</h2><p>도봉도서관 담당자에게 문의해 주세요.</p></div></div>
+        <div><span className="faq-contact-icon">✉</span><div><h2>찾는 답변이 없나요?</h2><p>내 질문 모아보기에서 질문을 추가할 수 있어요.</p></div></div>
         <Link to="/rules">대회 요강 확인하기 <span aria-hidden="true">↗</span></Link>
       </aside>
     </main>
