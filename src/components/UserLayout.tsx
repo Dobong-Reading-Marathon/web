@@ -5,6 +5,7 @@ import Icon, { type IconName } from "./Icon";
 import logo from "../assets/logo.png";
 import { getCurrentUser } from "../api/users";
 import { logout } from "../api/auth";
+import useUnreadNotifications from "../hooks/useUnreadNotifications";
 
 export type UserNav = "home" | "lib" | "cal" | "search" | "my" | "rules" | "faq" | "";
 
@@ -18,6 +19,7 @@ const NAV: { key: UserNav; label: string; to: string; icon: IconName }[] = [
 function UserHeader({ active }: { active: UserNav }) {
   const navigate = useNavigate();
   const [userName, setUserName] = useState("사용자");
+  const unreadCount = useUnreadNotifications();
   const [contentZoom, setContentZoom] = useState(() => {
     const saved = Number(localStorage.getItem("content-zoom"));
     return saved === 1 || saved === 2 ? saved : 0;
@@ -82,10 +84,9 @@ function UserHeader({ active }: { active: UserNav }) {
           <Icon n="pen" s={16} />
           기록 쓰기
         </Link>
-        <Link className="icon-button" to="/notifications" aria-label="알림">
+        <Link className="icon-button" to="/notifications" aria-label={unreadCount > 0 ? `알림, 안 읽은 알림 ${unreadCount}개` : "알림"}>
           <Icon n="bell" s={20} />
-          {/* TODO: 알림 서버 구현 후 안 읽은 알림 수(API)로 연결하고 주석 해제 (2순위) */}
-          {/* <b>2</b> */}
+          {unreadCount > 0 && <b aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</b>}
         </Link>
         <span className="profile-name">
           <span className="avatar">{userName.slice(0, 1)}</span>{userName}님

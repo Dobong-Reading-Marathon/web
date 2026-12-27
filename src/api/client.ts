@@ -59,7 +59,8 @@ export function apiUrl(path: string): string {
 export function apiFetch(
   path: string,
   init: RequestInit = {},
-  options: { authenticated?: boolean } = {},
+  // quiet: 로그인이 만료돼도(401) 로그인 화면으로 보내지 않습니다. 사용자가 누르지 않은 배경 조회에만 씁니다.
+  options: { authenticated?: boolean; quiet?: boolean } = {},
 ): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
@@ -75,7 +76,7 @@ export function apiFetch(
     ...init,
     headers,
   }).then((response) => {
-    if (response.status === 401 && options.authenticated !== false && typeof window !== "undefined") {
+    if (response.status === 401 && options.authenticated !== false && !options.quiet && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent(AUTHENTICATION_REQUIRED_EVENT, {
         detail: { path, admin: path.startsWith("/api/admin/") },
       }));

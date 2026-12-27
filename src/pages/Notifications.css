@@ -215,6 +215,16 @@
   font-size: 10px;
 }
 
+.notification-open-link {
+  display: inline-block;
+  margin-top: 8px;
+  color: #17634f;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .notification-read-button {
   flex: 0 0 auto;
   padding: 6px 10px;
