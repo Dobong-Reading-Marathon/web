@@ -85,6 +85,8 @@ export default function LibraryNotes() {
   const requestedIndex = records.findIndex((record) => record.readingLogId === currentId);
   const pageIndex = requestedIndex >= 0 ? requestedIndex : records.length - 1;
   const current = records[pageIndex];
+  // 알림에서 왔는데 그 기록이 목록에 없는 경우 (지난 회차 기록이거나 삭제된 기록). 다른 장으로 넘기면 안내가 사라집니다.
+  const requestedMissing = !loading && !error && currentId !== null && requestedIndex < 0;
 
   useEffect(() => {
     setPageInput(String(pageIndex + 1));
@@ -163,11 +165,15 @@ export default function LibraryNotes() {
         <LibraryHeader active="notes" />
         {(error || actionError) && <div className="notice notice--danger" role="alert">{error || actionError}</div>}
 
+        {requestedMissing && (
+          <div className="notice notice--warning" role="status">이번 회차에서 찾을 수 없는 기록이에요. 지난 회차 기록이거나 삭제된 기록일 수 있어요.</div>
+        )}
+
         {loading ? (
           <div className="content-card text-muted">독서기록을 불러오는 중이에요.</div>
         ) : !current ? (
           <div className="content-card text-muted library-empty">
-            아직 독서기록이 없어요. <Link to="/records/new" className="inline-link">첫 기록 쓰기</Link>
+            {requestedMissing ? "이번 회차에는 " : ""}아직 독서기록이 없어요. <Link to="/records/new" className="inline-link">첫 기록 쓰기</Link>
           </div>
         ) : (
           <div className="notes-layout">
