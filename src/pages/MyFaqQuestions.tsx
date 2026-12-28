@@ -42,7 +42,7 @@ export default function MyFaqQuestions() {
             <h1>내가 질문한 내용</h1>
             <p>작성한 질문과 접수 날짜를 확인할 수 있어요.</p>
           </div>
-          <Link className="faq-primary-button" to="/my-questions/new">질문 추가하기</Link>
+          <Link className="faq-primary-button faq-add-question-button" to="/my-questions/new">질문 추가하기</Link>
         </section>
 
         <section className="faq-my-questions-page" aria-label="내 질문 목록">

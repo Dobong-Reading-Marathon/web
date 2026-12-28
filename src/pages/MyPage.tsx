@@ -1,19 +1,41 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { getCurrentEnrollment } from "../api/enrollments";
 import { formatCourseName } from "../api/currentRound";
-import { getCurrentUser, type CurrentUser } from "../api/users";
-import Icon from "../components/Icon";
+import { getCurrentUser, type CurrentUser, withdrawCurrentUser } from "../api/users";
+import { clearAuthToken } from "../api/client";
 import UserLayout from "../components/UserLayout";
 import "./MyPage.css";
 
 export default function MyPage() {
+  const navigate = useNavigate();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [currentCourse, setCurrentCourse] = useState<string | null>(null);
   const [courseLoading, setCourseLoading] = useState(true);
   const [courseError, setCourseError] = useState(false);
+  const [withdrawalOpen, setWithdrawalOpen] = useState(false);
+  const [withdrawalConfirmed, setWithdrawalConfirmed] = useState(false);
+  const [withdrawalPassword, setWithdrawalPassword] = useState("");
+  const [withdrawalLoading, setWithdrawalLoading] = useState(false);
+  const [withdrawalError, setWithdrawalError] = useState("");
+
+  async function handleWithdrawal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setWithdrawalLoading(true);
+    setWithdrawalError("");
+    try {
+      await withdrawCurrentUser(withdrawalPassword);
+      window.alert("회원 탈퇴가 완료되었어요. 계정과 독서 기록은 삭제되어 복구할 수 없습니다.");
+      clearAuthToken();
+      navigate("/", { replace: true });
+    } catch (cause) {
+      setWithdrawalError(cause instanceof Error ? cause.message : "회원 탈퇴를 처리하지 못했어요.");
+    } finally {
+      setWithdrawalLoading(false);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,17 +86,14 @@ export default function MyPage() {
             <section className="my-info-card">
               <div className="my-card-heading">
                 <div><span>ACCOUNT</span><h2>내 회원 정보</h2></div>
-                <span className="my-member-badge">회원 #{user.id}</span>
               </div>
               <dl className="my-info-list">
                 <div><dt>이름</dt><dd>{user.name}</dd></div>
                 <div><dt>로그인 아이디</dt><dd>{user.loginId}</dd></div>
-                <div><dt>휴대전화</dt><dd>{user.phone || "서버에서 정보를 제공하지 않아요."}</dd></div>
                 <div>
                   <dt>현재 코스</dt>
                   <dd className="my-course-value">
                     <span>{courseLoading ? "불러오는 중…" : courseError ? "코스 정보를 불러오지 못했어요." : currentCourse || "참가 신청 정보 없음"}</span>
-                    <Link className="my-course-button" to="/course-change">코스 변경하기</Link>
                   </dd>
                 </div>
                 <div>
@@ -84,11 +103,40 @@ export default function MyPage() {
               </dl>
             </section>
 
-            <section className="my-shortcuts" aria-label="바로가기">
-              <Link to="/library"><span><Icon n="book" s={20} /></span><div><strong>내 서재</strong><small>등록한 책과 독서기록</small></div><b aria-hidden="true">→</b></Link>
-              <Link to="/calendar"><span><Icon n="cal" s={20} /></span><div><strong>독서달력</strong><small>읽은 날과 기록 확인</small></div><b aria-hidden="true">→</b></Link>
-              <Link to="/course-change"><span><Icon n="flag" s={20} /></span><div><strong>코스 변경하기</strong><small>참가 코스 확인 및 변경</small></div><b aria-hidden="true">→</b></Link>
-              <Link to="/notifications"><span><Icon n="bell" s={20} /></span><div><strong>알림</strong><small>심사 결과 확인</small></div><b aria-hidden="true">→</b></Link>
+            <section className="my-account-management" aria-labelledby="my-account-management-title">
+              <div className="my-account-management-heading">
+                <div>
+                  <h2 id="my-account-management-title">계정 관리</h2>
+                  <p>탈퇴하면 회원 정보, 참가 신청, 등록 도서와 독서 기록이 삭제되고 복구할 수 없어요.</p>
+                </div>
+                {!withdrawalOpen && <button className="my-withdrawal-trigger" type="button" onClick={() => setWithdrawalOpen(true)}>회원 탈퇴</button>}
+              </div>
+              {withdrawalOpen && !withdrawalConfirmed && <div className="my-withdrawal-form">
+                <h3>정말 탈퇴하시겠어요?</h3>
+                <p>회원 정보와 참가 신청, 등록 도서, 독서 기록이 모두 삭제되며 다시 복구할 수 없어요.</p>
+                <div className="my-withdrawal-actions">
+                  <button className="my-withdrawal-cancel" type="button" onClick={() => setWithdrawalOpen(false)}>취소</button>
+                  <button className="my-withdrawal-confirm" type="button" onClick={() => setWithdrawalConfirmed(true)}>탈퇴 계속하기</button>
+                </div>
+              </div>}
+              {withdrawalOpen && withdrawalConfirmed && <form className="my-withdrawal-form" onSubmit={(event) => void handleWithdrawal(event)}>
+                <h3>비밀번호 확인</h3>
+                <label htmlFor="withdrawal-password">현재 비밀번호를 입력해 본인 확인을 해주세요.</label>
+                <input
+                  id="withdrawal-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={withdrawalPassword}
+                  onChange={(event) => setWithdrawalPassword(event.target.value)}
+                  required
+                  disabled={withdrawalLoading}
+                />
+                {withdrawalError && <p className="my-withdrawal-error" role="alert">{withdrawalError}</p>}
+                <div className="my-withdrawal-actions">
+                  <button className="my-withdrawal-cancel" type="button" disabled={withdrawalLoading} onClick={() => { setWithdrawalOpen(false); setWithdrawalConfirmed(false); setWithdrawalPassword(""); setWithdrawalError(""); }}>취소</button>
+                  <button className="my-withdrawal-confirm" type="submit" disabled={withdrawalLoading || !withdrawalPassword.trim()}>{withdrawalLoading ? "탈퇴 처리 중…" : "탈퇴하기"}</button>
+                </div>
+              </form>}
             </section>
           </>
         ) : null}
