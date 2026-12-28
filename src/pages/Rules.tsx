@@ -163,26 +163,20 @@ export default function Rules() {
                   2
                 </span>
                 <span>
-                  서평은 소감만 500자 이상 써요. 마음에 드는 글귀와 책 정보는 글자 수에 들어가지 않아요.
+                  서평은 소감만 500자 이상 써요.  마음에 드는 글귀와 책 정보는 글자 수에 들어가지 않아요.
                 </span>
               </li>
               <li className="data-row" style={{ alignItems: "flex-start" }}>
                 <span className="step-number" style={{ background: "#D5E8DD" }}>
                   3
                 </span>
-                <span>도봉도서관 소장 도서를 대출한 것만 인정돼요. 당일 반납한 책과 아동도서는 빠져요.</span>
+                <span>도봉도서관 소장 도서를 대출한 것만 인정돼요.</span>
               </li>
               <li className="data-row" style={{ alignItems: "flex-start" }}>
                 <span className="step-number" style={{ background: "#D5E8DD" }}>
                   4
                 </span>
                 <span>AI로 쓴 서평은 인정되지 않아요.</span>
-              </li>
-              <li className="data-row" style={{ alignItems: "flex-start" }}>
-                <span className="step-number" style={{ background: "#D5E8DD" }}>
-                  5
-                </span>
-                <span>글만 저장돼요. 이미지는 올릴 수 없어요.</span>
               </li>
             </ul>
           </div>

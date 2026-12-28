@@ -15,10 +15,16 @@
   background: #e7f2ec;
 }
 
-.my-eyebrow,
-.my-card-heading > div > span {
+.my-eyebrow {
   color: #54836a;
   font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+
+.my-card-heading > div > span {
+  color: #54836a;
+  font-size: 15px;
   font-weight: 800;
   letter-spacing: .16em;
 }
@@ -68,37 +74,37 @@
 
 .my-card-heading h2 {
   margin: 6px 0 0;
-  font-size: 19px;
+  font-size: 24px;
 }
 
-
-.my-member-badge {
-  padding: 7px 11px;
-  border-radius: 999px;
-  color: #52715f;
-  background: #eff5f1;
-  font-size: 10px;
-  font-weight: 700;
-}
 
 .my-info-list { margin: 0; }
 .my-info-list > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; padding: 17px 0; border-bottom: 1px solid #edf1ee; }
 .my-info-list > div:last-child { border-bottom: 0; }
-.my-info-list dt { color: #76847b; font-size: 12px; }
-.my-info-list dd { margin: 0; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+.my-info-list dt { color: #76847b; font-size: 17px; }
+.my-info-list dd { margin: 0; font-size: 18px; font-weight: 650; overflow-wrap: anywhere; }
 .my-info-list dd.my-course-value { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.my-course-button { display: inline-flex; min-height: 32px; flex: 0 0 auto; align-items: center; justify-content: center; padding: 0 12px; border: 1px solid #a9c5b3; border-radius: 999px; color: #24563f; background: #fff; font-size: 10px; font-weight: 750; text-decoration: none; }
-.my-course-button:hover { background: #f1f7f3; }
-.my-status { display: inline-flex; padding: 5px 9px; border-radius: 999px; color: #367454; background: #e5f2e9; font-size: 10px; font-weight: 700; }
+.my-status { display: inline-flex; padding: 5px 9px; border-radius: 999px; color: #367454; background: #e5f2e9; font-size: 15px; font-weight: 700; }
 .my-status.is-muted { color: #65736b; background: #edf1ee; }
 
-.my-shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
-.my-shortcuts > a { display: flex; min-width: 0; align-items: center; gap: 12px; padding: 17px; border-radius: 18px; color: inherit; background: #f2f6f3; text-decoration: none; }
-.my-shortcuts > a > span { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border-radius: 13px; color: #2f7d5f; background: #e1eee6; }
-.my-shortcuts > a > div { display: grid; min-width: 0; gap: 4px; }
-.my-shortcuts strong { font-size: 12px; }
-.my-shortcuts small { color: #738078; font-size: 10px; }
-.my-shortcuts b { margin-left: auto; color: #71877a; font-size: 18px; }
+.my-account-management { margin-top: 20px; padding: 24px 28px; border: 1px solid #eadbd9; border-radius: 20px; background: #fff; }
+.my-account-management-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.my-account-management h2 { margin: 0 0 6px; font-size: 16px; }
+.my-account-management p { margin: 0; color: #6f7772; font-size: 13px; line-height: 1.6; }
+.my-withdrawal-trigger,
+.my-withdrawal-confirm { min-height: 40px; flex: 0 0 auto; padding: 0 16px; border: 1px solid #bd7770; border-radius: 999px; color: #a13f35; background: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.my-withdrawal-trigger:hover { background: #fff4f2; }
+.my-withdrawal-form { display: grid; gap: 10px; margin-top: 18px; padding: 18px; border-radius: 14px; background: #fbf5f4; }
+.my-withdrawal-form h3 { margin: 0; color: #8f3c34; font-size: 15px; }
+.my-withdrawal-form label { color: #3b4840; font-size: 13px; font-weight: 650; }
+.my-withdrawal-form input { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid #d8dfda; border-radius: 10px; color: #14231f; background: #fff; font: inherit; font-size: 14px; }
+.my-withdrawal-form input:focus { border-color: #9c5b54; outline: 3px solid #f2dfdc; }
+.my-withdrawal-error { color: #a13f35 !important; }
+.my-withdrawal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.my-withdrawal-cancel { min-height: 40px; padding: 0 16px; border: 1px solid #cbd6ce; border-radius: 999px; color: #405449; background: #fff; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.my-withdrawal-confirm { color: #fff; background: #a13f35; }
+.my-withdrawal-confirm:hover { background: #87352d; }
+.my-withdrawal-actions button:disabled { cursor: wait; opacity: .6; }
 .my-state { padding: 28px; border-radius: 18px; color: #6b7b71; background: #f2f6f3; font-size: 13px; text-align: center; }
 .my-state-error { color: #a13f35; background: #fff1ef; }
 
@@ -112,6 +118,9 @@
   .my-card-heading { align-items: flex-start; }
   .my-info-list > div { grid-template-columns: 105px minmax(0, 1fr); gap: 12px; padding: 15px 0; }
   .my-info-list dd.my-course-value { align-items: flex-start; flex-direction: column; }
-  .my-shortcuts { grid-template-columns: 1fr; gap: 9px; margin-top: 12px; }
-  .my-shortcuts > a { padding: 13px; }
+  .my-account-management { margin-top: 16px; padding: 20px 18px; }
+  .my-account-management-heading { align-items: flex-start; flex-direction: column; }
+  .my-withdrawal-trigger { width: 100%; }
+  .my-withdrawal-actions { flex-direction: column-reverse; }
+  .my-withdrawal-actions button { width: 100%; }
 }

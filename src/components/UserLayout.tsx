@@ -88,9 +88,9 @@ function UserHeader({ active }: { active: UserNav }) {
           <Icon n="bell" s={20} />
           {unreadCount > 0 && <b aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</b>}
         </Link>
-        <span className="profile-name">
+        <Link className="profile-name" to="/my" aria-label={`${userName}님 마이페이지로 이동`}>
           <span className="avatar">{userName.slice(0, 1)}</span>{userName}님
-        </span>
+        </Link>
         <button className="user-logout-button" type="button" onClick={() => void handleLogout()}>로그아웃</button>
       </div>
     </header>
