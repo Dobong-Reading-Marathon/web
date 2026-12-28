@@ -42,7 +42,7 @@ export default function Faq() {
           <h1>자주 묻는 질문</h1>
           <p>참가부터 완주까지, 궁금한 내용을 빠르게 찾아보세요.</p>
         </div>
-        <div className="faq-hero-mark" aria-hidden="true"><span>Q</span><i>?</i></div>
+        <div className="faq-hero-mark" aria-hidden="true"><span>Q</span></div>
       </section>
 
       <section className="faq-board" aria-label="FAQ 게시판">
@@ -67,7 +67,7 @@ export default function Faq() {
                 <strong>{item.question}</strong>
                 <span className="faq-toggle" aria-hidden="true">&gt;</span>
               </summary>
-              <div className="faq-answer"><span>A</span><p>{item.answer}</p></div>
+              <div className="faq-answer"><span aria-hidden="true">→</span><p>{item.answer}</p></div>
             </details>
           ))}
           {filtered.length === 0 && <p className="faq-empty">검색 결과가 없어요. 다른 검색어를 입력해 주세요.</p>}
@@ -80,10 +80,6 @@ export default function Faq() {
         </Link>
       </section>
 
-      <aside className="faq-contact">
-        <div><span className="faq-contact-icon">✉</span><div><h2>찾는 답변이 없나요?</h2><p>내 질문 모아보기에서 질문을 추가할 수 있어요.</p></div></div>
-        <Link to="/rules">대회 요강 확인하기 <span aria-hidden="true">↗</span></Link>
-      </aside>
     </main>
   );
 
