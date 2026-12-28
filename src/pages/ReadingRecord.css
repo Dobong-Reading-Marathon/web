@@ -136,7 +136,7 @@
 .record-panel-heading h2,
 .record-side-column h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 20px;
 }
 
 .record-draft-time {
@@ -144,7 +144,7 @@
   border-radius: 999px;
   color: #5d6862;
   background: #e6ece8;
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -161,19 +161,19 @@
 
 .record-field > span,
 .record-field legend {
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .record-field b {
   color: #77817c;
-  font-size: 9px;
+  font-size: 13px;
   font-weight: 400;
 }
 
 .record-field small {
   color: #77817c;
-  font-size: 9px;
+  font-size: 13px;
   font-weight: 400;
 }
 
@@ -199,7 +199,7 @@
 .record-add-book {
   justify-self: start;
   margin-top: -7px;
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -246,19 +246,19 @@
 .record-review-heading label {
   display: grid;
   gap: 3px;
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .record-review-heading label b {
   color: #77817c;
-  font-size: 9px;
+  font-size: 13px;
   font-weight: 400;
 }
 
 .record-review-heading label small {
   color: #77817c;
-  font-size: 9px;
+  font-size: 13px;
   font-weight: 400;
 }
 
@@ -292,7 +292,7 @@
   justify-content: space-between;
   gap: 10px;
   margin-top: -7px;
-  font-size: 9px;
+  font-size: 13px;
 }
 
 .record-character-row strong {
@@ -345,7 +345,7 @@
 
 .record-voice-note strong {
   color: #17231f;
-  font-size: 13px;
+  font-size: 18px;
 }
 
 .record-message {
@@ -377,7 +377,7 @@
   padding: 0 16px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -406,7 +406,7 @@
 .record-email-panel > p {
   margin: 11px 0;
   color: #58655e;
-  font-size: 10px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
@@ -415,7 +415,7 @@
   align-items: center;
   gap: 8px;
   margin-top: 13px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .record-status-flow span {
@@ -442,30 +442,30 @@
 .record-submit-panel .record-small-note {
   margin-bottom: 0;
   color: #77817c;
-  font-size: 9px;
+  font-size: 13px;
 }
 
 .record-button-small {
-  min-height: 32px;
-  padding: 0 11px;
-  font-size: 9px;
+  min-height: 36px;
+  padding: 0 13px;
+  font-size: 13px;
 }
 
 .record-delete-panel > p {
   margin: 0 0 12px;
   color: #77817c;
-  font-size: 9px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
 .record-delete-button {
   width: 100%;
-  min-height: 34px;
+  min-height: 38px;
   border: 1px solid #b47770;
   border-radius: 999px;
   color: #9b5048;
   background: #fff;
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -544,11 +544,11 @@
   }
 
   .record-draft-time {
-    font-size: 8px;
+    font-size: 12px;
   }
 
   .record-voice-badge {
-    font-size: 9px;
+    font-size: 12px;
   }
 }
 

@@ -92,6 +92,15 @@ export function formatCourseCriteria(course: Course): string {
 }
 
 export function formatCourseName(course: Pick<Course, "name" | "family">): string {
-  const baseName = course.name.replace(/\s*\(가족\)\s*/g, "").trim();
-  return course.family ? `${baseName} (가족)` : baseName;
+  const name = course.name.trim();
+  const familyAlreadyNamed = /\(가족\)|,\s*가족\s*\)/.test(name);
+  return course.family && !familyAlreadyNamed ? `${name} (가족)` : name;
+}
+
+export function formatCourseDistance(course: Pick<Course, "name" | "distanceKm">): string {
+  // 코스명에 운영 거리가 들어간 경우 그 값을 우선합니다. 서버 distanceKm은
+  // 완주 쪽수 기준으로 계산되므로 쪽수 제한이 없는 코스에서는 0일 수 있습니다.
+  const namedDistance = course.name.match(/\((\d+(?:\.\d+)?)\s*km\b/i)?.[1];
+  const distance = namedDistance ? Number(namedDistance) : course.distanceKm;
+  return `${new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 3 }).format(distance)}km`;
 }

@@ -4,9 +4,25 @@ import Chip from "../components/Chip.tsx";
 import Icon from "../components/Icon.tsx";
 import Tower from "../components/Tower.tsx";
 import UserLayout, { PlainLayout } from "../components/UserLayout.tsx";
-import { formatCourseName, formatDate, useCurrentRound } from "../api/currentRound.ts";
+import { formatCourseName, useCurrentRound } from "../api/currentRound.ts";
 import { getCurrentEnrollment, type CurrentEnrollment } from "../api/enrollments";
 import { CurrentUserApiError, getCurrentUser } from "../api/users";
+
+function formatRuleDate(value: string): string {
+  return value.slice(0, 10).replaceAll("-", ".");
+}
+
+function courseCriteriaSummary(courses: Array<{ targetPages: number; targetBooks: number; targetReviews: number }>): string {
+  const criteria = [
+    courses.some((course) => course.targetPages > 0) ? "쪽수" : null,
+    courses.some((course) => course.targetBooks > 0) ? "권수" : null,
+    courses.some((course) => course.targetReviews > 0) ? "서평 편수" : null,
+  ].filter((value): value is string => value !== null);
+
+  return criteria.length
+    ? `${courses.length}개 코스 · ${criteria.join(" · ")}를 모두 채우면 완주`
+    : `${courses.length}개 코스 · 등록된 완주 기준이 없어요.`;
+}
 
 //피그마11_대회요강
 export default function Rules() {
@@ -52,10 +68,9 @@ export default function Rules() {
               </p>
             </div>
             {authState === "member" && <div className="action-group">
-              <Link to={enrollment ? "/course-change" : "/join"} className="button button--primary">
-                {enrollmentLoading ? "참가 정보 확인 중…" : enrollment ? "코스 변경" : "코스 선택 · 참가 신청"}
-                <Icon n="arrow" s={16} sw={1.8} />
-              </Link>
+              {enrollmentLoading ? <span className="button button--primary">참가 정보 확인 중…</span>
+                : enrollment ? <Link to="/course-change" className="button button--primary">코스 변경 <Icon n="arrow" s={16} sw={1.8} /></Link>
+                  : round?.applyOpen && <Link to="/join" className="button button--primary">코스 선택 · 참가 신청 <Icon n="arrow" s={16} sw={1.8} /></Link>}
             </div>}
           </div>
         </div>
@@ -75,7 +90,7 @@ export default function Rules() {
             >
               <b style={{ flex: "none" }}>운영 기간</b>
               <span style={{ textAlign: "right", color: "#38443F" }}>
-                {loading ? "불러오는 중…" : round ? `${formatDate(round.startDate)} ~ ${formatDate(round.endDate)}` : "-"}
+                {loading ? "불러오는 중…" : round ? `${formatRuleDate(round.startDate)} ~ ${formatRuleDate(round.endDate)}` : "-"}
               </span>
             </div>
             <div
@@ -88,7 +103,7 @@ export default function Rules() {
             >
               <b style={{ flex: "none" }}>참가 신청 기간</b>
               <span style={{ textAlign: "right", color: "#38443F" }}>
-                {loading ? "불러오는 중…" : round ? `${formatDate(round.applyStart ?? round.startDate)} ~ ${formatDate(round.applyEnd ?? round.endDate)}` : "-"}
+                {loading ? "불러오는 중…" : round ? `${formatRuleDate(round.applyStart ?? round.startDate)} ~ ${formatRuleDate(round.applyEnd ?? round.endDate)}` : "-"}
               </span>
             </div>
             <div className="data-row" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: "24px" }}>
@@ -100,7 +115,7 @@ export default function Rules() {
             <div className="data-row" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: "24px" }}>
               <b style={{ flex: "none" }}>기록 제출 마감</b>
               <span style={{ textAlign: "right", color: "#38443F" }}>
-                {loading ? "불러오는 중…" : round ? formatDate(round.endDate) : "-"}
+                {loading ? "불러오는 중…" : round ? formatRuleDate(round.endDate) : "-"}
               </span>
             </div>
             <div
@@ -113,7 +128,7 @@ export default function Rules() {
             >
               <b style={{ flex: "none" }}>코스 기준</b>
               <span style={{ textAlign: "right", color: "#38443F" }}>
-                {round ? `${round.courses.length}개 코스 · 각 코스에 정해진 기준을 모두 채우면 완주` : loading ? "코스 정보를 불러오는 중입니다." : "코스 정보를 불러오지 못했습니다."}
+                {round ? courseCriteriaSummary(round.courses) : loading ? "코스 정보를 불러오는 중입니다." : "코스 정보를 불러오지 못했습니다."}
               </span>
             </div>
             <div
@@ -126,7 +141,7 @@ export default function Rules() {
             >
               <b style={{ flex: "none" }}>시상 내용</b>
               <span style={{ textAlign: "right", color: "#38443F", whiteSpace: "pre-line" }}>
-                {round?.awardText?.trim() || "시상 안내가 아직 등록되지 않았어요."}
+                {round?.awardText?.trim() || "추후 안내 예정이에요."}
               </span>
             </div>
           </div>
@@ -148,18 +163,24 @@ export default function Rules() {
                   2
                 </span>
                 <span>
-                  서평은 500자 이상 써요. 글자 수는 실시간으로 세어 줘요.
+                  서평은 소감만 500자 이상 써요. 마음에 드는 글귀와 책 정보는 글자 수에 들어가지 않아요.
                 </span>
               </li>
               <li className="data-row" style={{ alignItems: "flex-start" }}>
                 <span className="step-number" style={{ background: "#D5E8DD" }}>
                   3
                 </span>
-                <span>도봉도서관 소장도서만 대출 권수에 반영돼요.</span>
+                <span>도봉도서관 소장 도서를 대출한 것만 인정돼요. 당일 반납한 책과 아동도서는 빠져요.</span>
               </li>
               <li className="data-row" style={{ alignItems: "flex-start" }}>
                 <span className="step-number" style={{ background: "#D5E8DD" }}>
                   4
+                </span>
+                <span>AI로 쓴 서평은 인정되지 않아요.</span>
+              </li>
+              <li className="data-row" style={{ alignItems: "flex-start" }}>
+                <span className="step-number" style={{ background: "#D5E8DD" }}>
+                  5
                 </span>
                 <span>글만 저장돼요. 이미지는 올릴 수 없어요.</span>
               </li>
@@ -176,7 +197,6 @@ export default function Rules() {
               <thead>
                 <tr>
                   <th>코스</th>
-                  <th>거리</th>
                   <th>쪽수</th>
                   <th>권수</th>
                   <th>서평</th>
@@ -186,15 +206,14 @@ export default function Rules() {
                 {round?.courses.map((course) => (
                   <tr key={course.id}>
                     <td><b>{formatCourseName(course)}</b></td>
-                    <td className="numeric-value">{course.distanceKm}km</td>
-                    <td className="numeric-value">{new Intl.NumberFormat("ko-KR").format(course.targetPages)}쪽</td>
-                    <td className="numeric-value">{course.targetBooks}권</td>
-                    <td className="numeric-value">서평 {course.targetReviews}편</td>
+                    <td className="numeric-value">{course.targetPages > 0 ? `${new Intl.NumberFormat("ko-KR").format(course.targetPages)}쪽` : "-"}</td>
+                    <td className="numeric-value">{course.targetBooks > 0 ? `${course.targetBooks}권` : "-"}</td>
+                    <td className="numeric-value">{course.targetReviews > 0 ? `서평 ${course.targetReviews}편` : "-"}</td>
                   </tr>
                 ))}
-                {loading && <tr><td colSpan={5}>코스 정보를 불러오는 중입니다.</td></tr>}
-                {error && <tr><td colSpan={5}>{error}</td></tr>}
-                {!loading && !error && round?.courses.length === 0 && <tr><td colSpan={5}>등록된 코스가 없습니다.</td></tr>}
+                {loading && <tr><td colSpan={4}>코스 정보를 불러오는 중입니다.</td></tr>}
+                {error && <tr><td colSpan={4}>{error}</td></tr>}
+                {!loading && !error && round?.courses.length === 0 && <tr><td colSpan={4}>등록된 코스가 없습니다.</td></tr>}
               </tbody>
             </table>
           </div>
