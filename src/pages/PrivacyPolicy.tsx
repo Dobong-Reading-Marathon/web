@@ -87,6 +87,7 @@ function PolicyBlocks({ blocks, versions, onSelectVersion }: {
           <ul>{block.items.map((item) => <li key={`${item.icon}-${item.text}`}><PolicyIcon name={item.icon} /><span>{item.text}</span></li>)}</ul>
         </section>;
       }
+      if (block.type !== "previousVersions") return null;
       return <section className="privacy-policy-versions" key={index}>
         <h2>{block.title || "이전 개인정보 처리방침"}</h2>
         {versions.length === 0
