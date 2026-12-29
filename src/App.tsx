@@ -8,6 +8,7 @@ import Library from "./pages/Library.tsx";
 import LibraryNotes from "./pages/LibraryNotes.tsx";
 import LibraryBooks from "./pages/LibraryBooks.tsx";
 import Login from "./pages/Login.tsx";
+import FindLoginId from "./pages/FindLoginId.tsx";
 import Signup from "./pages/Signup.tsx";
 import PrivacyPolicyPage from "./pages/PrivacyPolicy.tsx";
 import Notifications from "./pages/Notifications.tsx";
@@ -104,6 +105,7 @@ export default function App() {
         <Route path="/course-change" element={<RequireUser><CourseChange /></RequireUser>} />
         <Route path="/certificate" element={<RequireUser><Certificate /></RequireUser>} />
         <Route path="/login" element={<Login />} />
+        <Route path="/find-login-id" element={<FindLoginId />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
         <Route path="/notices" element={<NoticeList />} />

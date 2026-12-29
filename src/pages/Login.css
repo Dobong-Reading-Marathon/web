@@ -305,6 +305,29 @@
   line-height: 1.5;
 }
 
+.login-id-result {
+  display: grid;
+  gap: 14px;
+  color: #46534b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.login-id-result h2,
+.login-id-result p {
+  margin: 0;
+}
+.login-id-masked {
+  color: #102d25;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+.login-id-back {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+
 .login-links {
   display: flex;
   align-items: center;
@@ -314,6 +337,17 @@
   color: #17634f;
   font-size: 15px;
   font-weight: 700;
+}
+
+.login-links > span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+.login-links a {
+  color: #17634f;
 }
 
 .password-reset-panel {

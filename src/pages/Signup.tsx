@@ -2,13 +2,15 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { PlainLayout } from "../components/UserLayout";
 import { useNavigate } from "react-router-dom";
-import { AuthApiError, getPrivacyPolicy, signup, type PrivacyPolicy } from "../api/auth";
+import { AuthApiError, getConsentForm, signup, type ConsentForm } from "../api/auth";
 import { storeAuthToken } from "../api/client";
 import "./Signup.css";
 
 function normalizePhone(value: string) {
   return value.replace(/[\s.-]/g, "");
 }
+
+const SPECIAL_CHARACTERS = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
 
 function getSignupErrors(values: {
   loginId: string;
@@ -18,12 +20,14 @@ function getSignupErrors(values: {
   passwordConfirm: string;
   loanMemberNo: string;
   privacyAgreed: boolean;
+  adultConfirmed: boolean;
 }) {
   const errors: Record<string, string> = {};
   const normalizedLoginId = values.loginId.trim().toLowerCase();
   const normalizedPhone = normalizePhone(values.phone);
   const trimmedName = values.name.trim();
   const password = values.password;
+  const hasSpecialCharacter = [...password].some((character) => SPECIAL_CHARACTERS.includes(character));
 
   if (!/^[a-z][a-z0-9_]{3,19}$/.test(normalizedLoginId)) {
     errors.loginId = "아이디는 영문으로 시작하는 영문·숫자·밑줄(_) 4~20자로 입력해 주세요.";
@@ -42,13 +46,15 @@ function getSignupErrors(values: {
   if (
     password.length < 8 ||
     password.length > 64 ||
-    !/[A-Za-z]/.test(password) ||
+    !/[A-Z]/.test(password) ||
+    !/[a-z]/.test(password) ||
     !/\d/.test(password) ||
+    !hasSpecialCharacter ||
     /\s/.test(password) ||
     (normalizedPhone.length >= 8 && password.includes(normalizedPhone.slice(-8)))
   ) {
     errors.password =
-      "영문과 숫자를 섞어 8자 이상 입력해 주세요. 공백과 전화번호 뒤 8자리는 사용할 수 없어요.";
+      "영문 대문자, 소문자, 숫자, 특수문자를 각각 1개 이상 포함해 8~64자로 입력해 주세요. 공백과 전화번호 뒤 8자리는 사용할 수 없어요.";
   }
 
   if (values.passwordConfirm !== password) {
@@ -56,14 +62,19 @@ function getSignupErrors(values: {
   }
 
   if (
+    !values.loanMemberNo.trim() ||
     values.loanMemberNo.length > 30 ||
-    (values.loanMemberNo && !/^[A-Za-z0-9-]+$/.test(values.loanMemberNo))
+    !/^[A-Za-z0-9-]+$/.test(values.loanMemberNo.trim())
   ) {
-    errors.loanMemberNo = "숫자, 영문, 하이픈으로 30자 이내 입력해 주세요.";
+    errors.loanMemberNo = "대출회원번호를 숫자, 영문, 하이픈으로 30자 이내 입력해 주세요.";
   }
 
   if (!values.privacyAgreed) {
     errors.privacyAgreed = "개인정보 수집·이용에 동의해 주세요.";
+  }
+
+  if (!values.adultConfirmed) {
+    errors.adultConfirmed = "만 19세 이상 확인에 동의해 주세요.";
   }
 
   return errors;
@@ -76,38 +87,40 @@ export default function Signup() {
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [loanMemberNo, setLoanMemberNo] = useState("");
+  const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [privacyAgreed, setPrivacyAgreed] = useState(false);
   const [reminderAgreed, setReminderAgreed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
-  const [privacyPolicy, setPrivacyPolicy] = useState<PrivacyPolicy | null>(null);
-  const [policyError, setPolicyError] = useState("");
+  const [consentForm, setConsentForm] = useState<ConsentForm | null>(null);
+  const [consentFormError, setConsentFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
-  const loadPrivacyPolicy = useCallback(async (signal?: AbortSignal) => {
-    setPolicyError("");
+  const loadConsentForm = useCallback(async (signal?: AbortSignal) => {
+    setConsentForm(null);
+    setConsentFormError("");
     try {
-      const policy = await getPrivacyPolicy(signal);
-      setPrivacyPolicy(policy);
+      const form = await getConsentForm(signal);
+      setConsentForm(form);
     } catch (error) {
       if (!signal?.aborted) {
-        setPolicyError(error instanceof Error ? error.message : "개인정보 처리방침을 불러오지 못했어요.");
+        setConsentFormError(error instanceof Error ? error.message : "개인정보 수집·이용 동의문을 불러오지 못했어요.");
       }
     }
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadPrivacyPolicy(controller.signal);
+    void loadConsentForm(controller.signal);
     return () => controller.abort();
-  }, [loadPrivacyPolicy]);
+  }, [loadConsentForm]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!privacyPolicy) {
-      setMessage(policyError || "개인정보 처리방침을 불러오는 중이에요. 잠시 후 다시 시도해 주세요.");
+    if (!consentForm) {
+      setMessage(consentFormError || "개인정보 수집·이용 동의문을 불러오는 중이에요. 잠시 후 다시 시도해 주세요.");
       return;
     }
 
@@ -119,6 +132,7 @@ export default function Signup() {
       passwordConfirm,
       loanMemberNo,
       privacyAgreed,
+      adultConfirmed,
     });
 
     setErrors(nextErrors);
@@ -133,19 +147,23 @@ export default function Signup() {
         name: name.trim(),
         phone: normalizePhone(phone),
         password,
-        ...(loanMemberNo.trim() ? { loanMemberNo: loanMemberNo.trim() } : {}),
+        loanMemberNo: loanMemberNo.trim(),
         privacyAgreed: true,
+        adultConfirmed: true,
         reminderAgreed,
-        privacyPolicyVersion: privacyPolicy.version,
+        consentFormVersion: consentForm.version,
       });
       storeAuthToken(session.token, true);
       navigate("/join");
     } catch (error) {
       if (error instanceof AuthApiError) {
-        if (error.code === "PRIVACY_POLICY_OUTDATED") {
+        if (error.code === "LOGIN_ID_TAKEN") {
+          setErrors((current) => ({ ...current, loginId: "이미 사용 중인 아이디예요. 다른 아이디를 입력해 주세요." }));
+          return;
+        } else if (error.code === "PRIVACY_POLICY_OUTDATED") {
           setPrivacyAgreed(false);
           setErrors((current) => ({ ...current, privacyAgreed: "변경된 처리방침을 확인하고 다시 동의해 주세요." }));
-          await loadPrivacyPolicy();
+          await loadConsentForm();
         } else if (error.fieldErrors.length > 0) {
           setErrors((current) => ({
             ...current,
@@ -186,7 +204,7 @@ export default function Signup() {
                 <span>아이디 <b>필수</b></span>
                 <input
                   type="text"
-                  autoComplete="tel"
+                  autoComplete="username"
                   maxLength={20}
                   value={loginId}
                   onChange={(event) => {
@@ -205,7 +223,7 @@ export default function Signup() {
                 <span>전화번호 <b>필수 · 본인 확인 및 비밀번호 안내용</b></span>
                 <input
                   type="tel"
-                  autoComplete="username"
+                  autoComplete="tel"
                   maxLength={20}
                   value={phone}
                   onChange={(event) => {
@@ -256,7 +274,7 @@ export default function Signup() {
                   aria-invalid={Boolean(errors.password)}
                 />
                 <small className="signup-hint">
-                  영문과 숫자를 섞어 8자 이상. 공백과 전화번호는 넣을 수 없어요.
+                  영문 대문자·소문자, 숫자, 특수문자를 각각 1개 이상 포함해 8~64자. 공백과 전화번호 뒤 8자리는 넣을 수 없어요.
                 </small>
                 {errors.password && (
                   <small className="signup-error">{errors.password}</small>
@@ -288,9 +306,10 @@ export default function Signup() {
               </label>
 
               <label className="auth-field">
-                <span>대출회원번호 <small>선택</small></span>
+                <span>대출회원번호 <b>필수</b></span>
                 <input
                   type="text"
+                  autoComplete="off"
                   maxLength={30}
                   value={loanMemberNo}
                   onChange={(event) => {
@@ -308,6 +327,25 @@ export default function Signup() {
               <label className="signup-consent-row">
                 <input
                   type="checkbox"
+                  checked={adultConfirmed}
+                  onChange={(event) => {
+                    setAdultConfirmed(event.target.checked);
+                    setErrors((current) => ({ ...current, adultConfirmed: "" }));
+                    setMessage("");
+                  }}
+                  aria-invalid={Boolean(errors.adultConfirmed)}
+                />
+                <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
+                <span className="signup-consent-copy">
+                  <span><strong>만 19세 이상입니다</strong><em>필수</em></span>
+                  <small>청소년(중·고등학생)은 청소년실 [청소년 독서 인증제]에 참여할 수 있어요.</small>
+                </span>
+              </label>
+              {errors.adultConfirmed && <small className="signup-error">{errors.adultConfirmed}</small>}
+
+              <label className="signup-consent-row">
+                <input
+                  type="checkbox"
                   checked={privacyAgreed}
                   onChange={(event) => {
                     setPrivacyAgreed(event.target.checked);
@@ -315,14 +353,14 @@ export default function Signup() {
                     setMessage("");
                   }}
                 />
-                <span className="signup-custom-checkbox" aria-hidden="true">✓</span>
+                <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
                 <span className="signup-consent-copy">
                   <span>
                     <strong>개인정보 수집·이용에 동의해요</strong>
                     <em>필수</em>
                   </span>
                   <small>
-                    수집 항목: 아이디, 이름, 전화번호, 비밀번호, 대출회원번호(선택)
+                    개인정보 수집·이용 동의문을 확인해 주세요.
                   </small>
                 </span>
               </label>
@@ -337,7 +375,7 @@ export default function Signup() {
                   checked={reminderAgreed}
                   onChange={(event) => setReminderAgreed(event.target.checked)}
                 />
-                <span className="signup-custom-checkbox" aria-hidden="true">✓</span>
+                <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
                 <span className="signup-consent-copy">
                   <span>
                     <strong>독서 독려 알림을 받을게요</strong>
@@ -355,7 +393,7 @@ export default function Signup() {
                 </p>
               )}
 
-              <button className="signup-submit-button" type="submit" disabled={isSubmitting || !privacyPolicy}>
+              <button className="signup-submit-button" type="submit" disabled={isSubmitting || !consentForm}>
                 {isSubmitting ? "가입 중…" : "가입하기"}
               </button>
 
@@ -370,21 +408,21 @@ export default function Signup() {
           </section>
 
           <aside className="auth-panel privacy-panel">
-            <h2>개인정보 처리방침 전문</h2>
+            <h2>개인정보 수집·이용 동의문</h2>
             <p className="privacy-intro">
-              {privacyPolicy
-                ? `시행일 ${privacyPolicy.effectiveFrom} · 버전 ${privacyPolicy.version}. 내용을 확인하고 동의해 주세요.`
-                : policyError || "현재 시행 중인 처리방침을 불러오는 중이에요."}
+              {consentForm
+                ? `시행일 ${consentForm.effectiveFrom} · 버전 ${consentForm.version}. 내용을 확인하고 동의해 주세요.`
+                : consentFormError || "개인정보 수집·이용 동의문을 불러오는 중이에요."}
             </p>
 
-            {privacyPolicy?.sections.map((section) => (
+            {consentForm?.sections.map((section, index) => (
               <section className="privacy-section" key={section.title}>
-                <h3>{section.title}</h3>
+                <h3>{index + 1}. {section.title}</h3>
                 <p>{section.body}</p>
               </section>
             ))}
 
-            {policyError && <button className="signup-home-button" type="button" onClick={() => void loadPrivacyPolicy()}>다시 불러오기</button>}
+            {consentFormError && <button className="signup-home-button" type="button" onClick={() => void loadConsentForm()}>다시 불러오기</button>}
 
             <Link className="signup-home-button" to="/">
               홈으로 돌아가기

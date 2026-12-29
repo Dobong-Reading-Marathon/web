@@ -230,6 +230,12 @@
   text-align: center;
 }
 
+.signup-checkbox-mark {
+  display: block;
+  color: inherit;
+  transform: translateY(-2px);
+}
+
 .signup-consent-row input:checked + .signup-custom-checkbox {
   border-color: #17634f;
   color: #fff;

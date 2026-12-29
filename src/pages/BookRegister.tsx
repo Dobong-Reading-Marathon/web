@@ -6,10 +6,12 @@ import Cover from "../components/Cover";
 import { COVER_FALLBACK_CHAR } from "../constants/cover";
 import {
   BookApiError,
+  getBooks,
   lookupBookByIsbn,
   registerBook,
   searchBooks,
   type BookSearchResult,
+  type LibraryBook,
 } from "../api/books";
 import { getCurrentEnrollment } from "../api/enrollments";
 import "./BookRegister.css";
@@ -25,6 +27,15 @@ type Book = {
   coverUrl: string | null;
   sourceLink: string | null;
 };
+
+function normalizeBookText(value: string) {
+  return value.normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+function sameBook(title: string, author: string, book: Pick<LibraryBook, "title" | "author">) {
+  return normalizeBookText(title) === normalizeBookText(book.title)
+    && normalizeBookText(author) === normalizeBookText(book.author);
+}
 
 function waitForVideoFrame(video: HTMLVideoElement, timeoutMs = 6000) {
   if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0) {
@@ -55,6 +66,10 @@ export default function BookRegister() {
   const [titleQuery, setTitleQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Book[]>([]);
+  const [excludedCompletedCount, setExcludedCompletedCount] = useState(0);
+  const [libraryBooks, setLibraryBooks] = useState<LibraryBook[]>([]);
+  const [isLoadingLibraryBooks, setIsLoadingLibraryBooks] = useState(true);
+  const [libraryBooksError, setLibraryBooksError] = useState("");
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
@@ -75,6 +90,29 @@ export default function BookRegister() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const scannerControlsRef = useRef<IScannerControls | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getBooks({ signal: controller.signal })
+      .then(setLibraryBooks)
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setLibraryBooksError(error instanceof Error ? error.message : "내 서재 도서 상태를 확인하지 못했어요.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoadingLibraryBooks(false);
+      });
+    return () => controller.abort();
+  }, []);
+
+  function isAlreadyFullyRead(titleValue: string, authorValue: string) {
+    return libraryBooks.some((book) =>
+      book.totalPages > 0
+      && book.readPages >= book.totalPages
+      && sameBook(titleValue, authorValue, book),
+    );
+  }
 
   function stopCamera() {
     scannerControlsRef.current?.stop();
@@ -227,6 +265,10 @@ export default function BookRegister() {
   }
 
   function selectBook(book: Book) {
+    if (isAlreadyFullyRead(book.title, book.author)) {
+      setMessage("이미 100% 읽은 책은 도서 등록 목록에서 제외돼요.");
+      return;
+    }
     setSelectedBook(book);
     setTitle(book.title);
     setAuthor(book.author);
@@ -242,6 +284,15 @@ export default function BookRegister() {
   async function handleTitleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     clearResult();
+    setExcludedCompletedCount(0);
+    if (isLoadingLibraryBooks) {
+      setMessage("내 서재 도서 상태를 확인하고 있어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+    if (libraryBooksError) {
+      setMessage("100% 읽은 도서인지 확인할 수 없어 검색할 수 없어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
     const query = titleQuery.trim();
     if (!query) {
       setSubmittedQuery("");
@@ -253,8 +304,11 @@ export default function BookRegister() {
     setIsSearching(true);
     try {
       const results = await searchBooks(query);
+      const candidates = results.map(toBook);
+      const available = candidates.filter((book) => !isAlreadyFullyRead(book.title, book.author));
       setSubmittedQuery(query);
-      setSearchResults(results.map(toBook));
+      setSearchResults(available);
+      setExcludedCompletedCount(candidates.length - available.length);
     } catch (error) {
       setSubmittedQuery(query);
       setSearchResults([]);
@@ -267,6 +321,15 @@ export default function BookRegister() {
   async function handleIsbnSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     clearResult();
+    setExcludedCompletedCount(0);
+    if (isLoadingLibraryBooks) {
+      setMessage("내 서재 도서 상태를 확인하고 있어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+    if (libraryBooksError) {
+      setMessage("100% 읽은 도서인지 확인할 수 없어 검색할 수 없어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
 
     const normalizedIsbn = isbn.replace(/\D/g, "").trim();
     if (normalizedIsbn.length !== 13) {
@@ -277,6 +340,16 @@ export default function BookRegister() {
     setIsSearching(true);
     try {
       const foundBook = toBook(await lookupBookByIsbn(normalizedIsbn));
+      if (isAlreadyFullyRead(foundBook.title, foundBook.author)) {
+        resetBookForm();
+        setTitleQuery(foundBook.title);
+        setSubmittedQuery(foundBook.title);
+        setSearchResults([]);
+        setExcludedCompletedCount(1);
+        setShowIsbnInput(false);
+        setMessage("이미 100% 읽은 책은 도서 등록 목록에서 제외돼요.");
+        return;
+      }
       selectBook(foundBook);
       setTitleQuery(foundBook.title);
       setSubmittedQuery(foundBook.title);
@@ -295,6 +368,19 @@ export default function BookRegister() {
 
     if (!title.trim() || !author.trim() || !pageCount || pageCount < 1) {
       setMessage("도서명, 저자, 전체 쪽수를 올바르게 입력해 주세요.");
+      return;
+    }
+
+    if (isLoadingLibraryBooks) {
+      setMessage("내 서재 도서 상태를 확인하고 있어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+    if (libraryBooksError) {
+      setMessage("100% 읽은 도서인지 확인할 수 없어 등록할 수 없어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+    if (isAlreadyFullyRead(title, author)) {
+      setMessage("이미 100% 읽은 책은 내 서재에 다시 등록할 수 없어요.");
       return;
     }
 
@@ -482,6 +568,11 @@ export default function BookRegister() {
                   ‘{submittedQuery}’ 검색 결과 {searchResults.length}건 · YES24 도서 정보
                 </p>
               )}
+              {excludedCompletedCount > 0 && (
+                <p className="register-empty" role="status">
+                  100% 읽은 책 {excludedCompletedCount}권은 처음 도서 등록 목록에서 제외했어요.
+                </p>
+              )}
 
               <div className="book-results">
                 {searchResults.map((book) => {
@@ -529,7 +620,9 @@ export default function BookRegister() {
 
                 {submittedQuery && !isSearching && searchResults.length === 0 && (
                   <p className="register-empty">
-                    검색 결과가 없어요. 오른쪽에서 직접 입력해 등록할 수 있어요.
+                    {excludedCompletedCount > 0
+                      ? "100% 읽은 책은 다시 등록할 수 없어요."
+                      : "검색 결과가 없어요. 오른쪽에서 직접 입력해 등록할 수 있어요."}
                   </p>
                 )}
                 {isSearching && <p className="register-empty">도서 정보를 찾고 있어요.</p>}

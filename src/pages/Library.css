@@ -50,7 +50,10 @@
 .book-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));grid-auto-flow:row dense;gap:20px;margin:0;padding:0;list-style:none}
 .book-tile{min-width:0;border:1px solid #e1e8e4;border-radius:18px;background:#fff;transition:border-color .15s,box-shadow .15s}
 .book-tile:hover,.book-tile.is-open{border-color:#9fd3b8;box-shadow:0 8px 24px #14231f10}
-.book-tile-main{position:relative;display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;width:100%;height:100%;padding:18px;border:0;border-radius:18px;background:transparent;color:#14231f;font:inherit;text-align:left;cursor:pointer}
+.book-tile-main{position:relative;display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;width:100%;height:100%;padding:18px;border:0;border-radius:18px;background:transparent;color:#14231f;font:inherit;text-align:left}
+.book-tile-cover-link{display:block;align-self:start;border-radius:10px}
+.book-tile-cover-link:focus-visible,.book-tile-info-toggle:focus-visible{outline:2px solid #17634f;outline-offset:3px}
+.book-tile-info-toggle{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;height:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .book-tile-cover.book-cover{width:92px;height:130px;font-size:32px;border-radius:10px;box-shadow:0 4px 12px #14231f1f}
 .book-tile-info{display:flex;flex-direction:column;gap:4px;min-width:0}
 .book-tile-chips{gap:5px;margin-bottom:4px}
