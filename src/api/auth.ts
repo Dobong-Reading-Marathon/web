@@ -1,8 +1,8 @@
 import { apiFetch, clearAuthToken } from "./client";
-import { normalizePrivacyPolicy } from "./privacyPolicy";
 
 export interface AuthUser {
   id: number;
+  loginId: string;
   name: string;
   mustChangePassword: boolean;
   reminderAgreed: boolean;
@@ -19,24 +19,28 @@ export interface SignupRequest {
   name: string;
   phone: string;
   password: string;
-  loanMemberNo?: string;
+  loanMemberNo: string;
   privacyAgreed: true;
+  adultConfirmed: true;
   reminderAgreed: boolean;
-  privacyPolicyVersion: number;
+  consentFormVersion: number;
 }
 
-export interface PrivacyPolicy {
+export interface ConsentForm {
   version: number;
   effectiveFrom: string;
   sections: { title: string; body: string }[];
 }
 
 export interface PrivacyConsent {
-  privacyPolicyVersion: number;
+  consentFormVersion: number;
   privacyAgreedAt: string;
-  latestPolicyVersion: number;
+  latestConsentFormVersion: number;
+  optionalAgreed: boolean;
+  optionalAgreedAt: string | null;
   reminderAgreed: boolean;
   reminderAgreedAt: string | null;
+  adultConfirmedAt: string | null;
 }
 
 export interface ApiFieldError {
@@ -102,15 +106,19 @@ export function signup(payload: SignupRequest) {
   return postJson<AuthSession>("/api/auth/signup", payload);
 }
 
-export async function getPrivacyPolicy(signal?: AbortSignal): Promise<PrivacyPolicy> {
+export function findLoginId(name: string, phone: string) {
+  return postJson<{ maskedLoginId: string }>("/api/auth/login-id/find", { name, phone });
+}
+
+export async function getConsentForm(signal?: AbortSignal): Promise<ConsentForm> {
   let response: Response;
   try {
-    response = await apiFetch("/api/privacy-policy", { signal }, { authenticated: false });
+    response = await apiFetch("/api/consent-form", { signal }, { authenticated: false });
   } catch {
-    throw new Error("개인정보 처리방침을 불러오지 못했어요. API 서버 연결을 확인해 주세요.");
+    throw new Error("개인정보 수집·이용 동의문을 불러오지 못했어요. API 서버 연결을 확인해 주세요.");
   }
   if (!response.ok) throw await readApiError(response);
-  return normalizePrivacyPolicy(await response.json());
+  return response.json() as Promise<ConsentForm>;
 }
 
 export async function getPrivacyConsent(signal?: AbortSignal): Promise<PrivacyConsent> {

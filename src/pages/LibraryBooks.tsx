@@ -59,12 +59,25 @@ function BookRecordEntry({ record }: { record: LibraryRecord }) {
 }
 
 /** 책 블록 안의 책 정보: 왼쪽 표지, 오른쪽 표시·제목·저자, 아래 읽은 쪽 진행 막대 */
-function BookSummary({ book }: { book: LibraryBook }) {
+function BookSummary({ book, open, onToggle }: { book: LibraryBook; open: boolean; onToggle: () => void }) {
   const percent = book.totalPages > 0 ? Math.min(100, book.readPages / book.totalPages * 100) : 0;
   return (
     <>
-      <Cover ch={book.title.slice(0, 1) || COVER_FALLBACK_CHAR} src={book.coverUrl} className="book-tile-cover" />
-      <span className="book-tile-info">
+      <Link
+        className="book-tile-cover-link"
+        to={`/records/new?book=${book.enrollmentBookId}`}
+        aria-label={`${book.title} 기록 쓰기`}
+        title={`${book.title} 기록 쓰기`}
+      >
+        <Cover ch={book.title.slice(0, 1) || COVER_FALLBACK_CHAR} src={book.coverUrl} className="book-tile-cover" />
+      </Link>
+      <button
+        type="button"
+        className="book-tile-info-toggle"
+        aria-expanded={open}
+        aria-controls={`book-records-${book.enrollmentBookId}`}
+        onClick={onToggle}
+      >
         <span className="chip-list book-tile-chips">
           {book.completed && <Chip k="info">완독</Chip>}
           <Chip k="line">{book.libraryOwned ? "소장도서" : "소장 아님"}</Chip>
@@ -76,7 +89,8 @@ function BookSummary({ book }: { book: LibraryBook }) {
           <small>{book.readPages} / {book.totalPages}쪽</small>
           <span className="progress-bar"><i style={{ width: `${percent}%` }} /></span>
         </span>
-      </span>
+        {open && <span className="book-tile-close"><Icon n="x" s={16} /> 접기</span>}
+      </button>
     </>
   );
 }
@@ -189,16 +203,9 @@ export default function LibraryBooks() {
               const shown = open && !showAll ? ordered.slice(0, PREVIEW_COUNT) : ordered;
               return (
                 <li key={book.enrollmentBookId} ref={open ? openRef : undefined} className={`book-tile${open ? " is-open" : ""}`}>
-                  <button
-                    type="button"
-                    className="book-tile-main"
-                    aria-expanded={open}
-                    aria-controls={`book-records-${book.enrollmentBookId}`}
-                    onClick={() => toggle(book.enrollmentBookId)}
-                  >
-                    <BookSummary book={book} />
-                    {open && <span className="book-tile-close"><Icon n="x" s={16} /> 접기</span>}
-                  </button>
+                  <div className="book-tile-main">
+                    <BookSummary book={book} open={open} onToggle={() => toggle(book.enrollmentBookId)} />
+                  </div>
 
                   {open && (
                     <div className="book-tile-records" id={`book-records-${book.enrollmentBookId}`}>
@@ -215,7 +222,7 @@ export default function LibraryBooks() {
                         <p className="text-small text-muted">기록을 불러오는 중이에요.</p>
                       ) : bookRecords.length === 0 ? (
                         <p className="text-small text-muted">
-                          아직 이 책의 기록이 없어요. <Link to="/records/new" className="inline-link">기록 쓰기</Link>
+                          아직 이 책의 기록이 없어요. <Link to={`/records/new?book=${book.enrollmentBookId}`} className="inline-link">기록 쓰기</Link>
                         </p>
                       ) : (
                         <>

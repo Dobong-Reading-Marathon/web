@@ -57,6 +57,10 @@ function isEditable(log: ReadingLog | null): boolean {
   return !log || log.status === "SAVED" || log.status === "REVISION_REQUESTED" || log.status === "DRAFT";
 }
 
+function isFullyRead(book: LibraryBook): boolean {
+  return book.totalPages > 0 && book.readPages >= book.totalPages;
+}
+
 /**
  * 독서기록 작성(/records/new)과 수정(/records/:id/edit) 화면.
  * editId가 있으면 그 기록을 불러와서 고칩니다.
@@ -66,6 +70,7 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
   const isEditMode = editId !== undefined;
   const invalidEditId = isEditMode && (!Number.isInteger(editId) || editId < 1);
   const [searchParams] = useSearchParams();
+  const requestedBookId = searchParams.get("book") ?? "";
   // 도서 등록 직후(?book=)나 독서달력(?date=)에서 오면 그 값만 미리 채웁니다.
   const [draft, setDraft] = useState<Draft>(() => {
     if (isEditMode) return EMPTY_DRAFT;
@@ -93,7 +98,18 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
   useEffect(() => {
     const controller = new AbortController();
     getBooks({ signal: controller.signal })
-      .then((items) => setBooks(items))
+      .then((items) => {
+        setBooks(items);
+        if (!isEditMode) {
+          const requestedBook = items.find((book) => String(book.enrollmentBookId) === requestedBookId);
+          if (requestedBook && isFullyRead(requestedBook)) {
+            setDraft((current) => current.enrollmentBookId === requestedBookId
+              ? { ...current, enrollmentBookId: "" }
+              : current);
+            setMessage("이미 100% 읽은 책은 새 독서기록에서 선택할 수 없어요.");
+          }
+        }
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         setBooksError(error instanceof Error ? error.message : "내 서재 도서를 불러오지 못했어요.");
@@ -102,7 +118,7 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
         if (!controller.signal.aborted) setBooksLoading(false);
       });
     return () => controller.abort();
-  }, []);
+  }, [isEditMode, requestedBookId]);
 
   useEffect(() => {
     if (editId === undefined || invalidEditId) return;
@@ -135,7 +151,8 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
     return () => controller.abort();
   }, [editId, invalidEditId]);
 
-  const selectedBook = books.find((book) => String(book.enrollmentBookId) === draft.enrollmentBookId);
+  const selectableBooks = isEditMode ? books : books.filter((book) => !isFullyRead(book));
+  const selectedBook = selectableBooks.find((book) => String(book.enrollmentBookId) === draft.enrollmentBookId);
   const editable = isEditable(savedLog);
   const locked = busy || !editable || logLoading || logError !== "";
 
@@ -266,6 +283,7 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
       setMessage("고친 내용을 되돌렸어요.");
       return;
     }
+    if (!window.confirm("이 내용을 지울까요? 저장하지 않으면 지금까지 쓴 내용이 남지 않고 사라져요.")) return;
     const hadSaved = savedLog !== null;
     setDraft(EMPTY_DRAFT);
     setSavedLog(null);
@@ -340,7 +358,7 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
                   <option value="">
                     {booksLoading ? "내 서재 도서를 불러오는 중이에요" : "기록할 도서를 골라 주세요"}
                   </option>
-                  {books.map((book) => (
+                  {selectableBooks.map((book) => (
                     <option key={book.enrollmentBookId} value={book.enrollmentBookId}>
                       {book.title} · {book.author} (전체 {book.totalPages}쪽)
                     </option>
@@ -359,6 +377,11 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
               {!booksLoading && !booksError && books.length === 0 && (
                 <p className="record-message" role="status">
                   내 서재에 등록한 도서가 없어요. 먼저 도서를 등록해 주세요.
+                </p>
+              )}
+              {!booksLoading && !booksError && books.length > 0 && selectableBooks.length === 0 && (
+                <p className="record-message" role="status">
+                  내 서재 도서를 모두 100% 읽었어요. 새 기록을 작성할 수 있는 책이 없어요.
                 </p>
               )}
               {savedLog && editable && (

@@ -32,7 +32,7 @@ export default function Login() {
     setIsSubmitting(true);
     setMessage("");
     try {
-      const session = await login(loginId.trim(), password, keepSignedIn);
+      const session = await login(loginId.trim().toLowerCase(), password, keepSignedIn);
       storeAuthToken(session.token, keepSignedIn);
       if (session.user.mustChangePassword) {
         window.alert("임시 비밀번호로 로그인했어요. 보안을 위해 새 비밀번호로 변경해 주세요.");
@@ -132,7 +132,10 @@ export default function Login() {
 
       <div className="login-links">
         <Link to="/signup">회원가입</Link>
-        <a href="#password-reset">비밀번호를 잊으셨나요?</a>
+        <span>
+          <Link to="/find-login-id">아이디 찾기</Link>
+          <a href="#password-reset">비밀번호를 잊으셨나요?</a>
+        </span>
       </div>
       </section>
 
