@@ -15,6 +15,8 @@ import Faq from "./pages/Faq.tsx";
 import MyFaqQuestions from "./pages/MyFaqQuestions.tsx";
 import AddFaqQuestion from "./pages/AddFaqQuestion.tsx";
 import MyPage from "./pages/MyPage.tsx";
+import NoticeList from "./pages/NoticeList.tsx";
+import NoticeDetail from "./pages/NoticeDetail.tsx";
 
 import ReadingRecord from "./pages/ReadingRecord.tsx";
 
@@ -104,6 +106,8 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="/notices" element={<NoticeList />} />
+        <Route path="/notices/:noticeId" element={<NoticeDetail />} />
         <Route path="/notifications" element={<RequireUser><Notifications /></RequireUser>} />
         <Route path="/my" element={<RequireUser><MyPage /></RequireUser>} />
         <Route path="/records/new" element={<RequireUser><ReadingRecord key="new" /></RequireUser>} />

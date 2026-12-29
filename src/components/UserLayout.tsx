@@ -117,7 +117,6 @@ export function PlainHeader() {
         <img src={logo} alt="도봉도서관 로고" className="brand-logo" />
       </Link>
       <nav className="primary-navigation" aria-label="주요 메뉴">
-        <span style={{ flex: 1 }} />
         <Link to="/rules">대회 요강</Link>
         <Link to="/faq">FAQ 게시판</Link>
       </nav>
