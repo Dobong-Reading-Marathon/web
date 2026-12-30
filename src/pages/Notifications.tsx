@@ -24,6 +24,7 @@ function typeLabel(type: NotificationItem["type"]) {
   if (type === "APPROVED") return { label: "승인", className: "notice-approved" };
   if (type === "REVISION_REQUESTED") return { label: "보완요청", className: "notice-revision" };
   if (type === "COMPLETION_APPROVED") return { label: "완주", className: "notice-approved" };
+  if (type === "INQUIRY_ANSWERED") return { label: "답변", className: "notice-approved" };
   return { label: "알림", className: "notice-waiting" };
 }
 
@@ -98,7 +99,7 @@ export default function Notifications() {
         <section className="notifications-hero">
           <div className="notifications-hero-copy">
             <h1>알림</h1>
-            <p>심사 결과와 완주 승인 알림을 모아서 보여 드려요.</p>
+            <p>심사 결과, 완주 승인, 질문 답변 알림을 모아서 보여 드려요.</p>
             <button
               className="notifications-button notifications-button-light"
               type="button"
@@ -137,7 +138,7 @@ export default function Notifications() {
                         <h3>{notificationTitle(notice.type)}</h3>
                         <p>{notice.message}</p>
                         <small>{formatDate(notice.createdAt)}</small>
-                        {link && <Link to={link} className="notification-open-link" onClick={() => readOnOpen(notice)}>기록 보기 →</Link>}
+                        {link && <Link to={link} className="notification-open-link" onClick={() => readOnOpen(notice)}>{notice.type === "INQUIRY_ANSWERED" ? "답변 보기" : "기록 보기"} →</Link>}
                       </div>
                       <span className={`status-badge ${type.className}`}>{type.label}</span>
                       {!notice.read && (
@@ -161,7 +162,7 @@ export default function Notifications() {
 
           <aside className="notifications-panel notifications-settings-panel">
             <h2>알림 안내</h2>
-            <p>관리자가 독서기록 심사를 완료하면 승인 또는 보완요청 알림이, 완주를 승인하면 완주 알림이 여기에 표시돼요.</p>
+            <p>관리자가 독서기록 심사를 완료하면 승인 또는 보완요청 알림이, 완주를 승인하면 완주 알림이, 질문에 답변하면 답변 알림이 여기에 표시돼요.</p>
             <p className="notifications-settings-note">알림 상태와 읽음 수는 서버에서 불러옵니다.</p>
           </aside>
         </div>

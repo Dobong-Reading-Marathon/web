@@ -4,7 +4,8 @@ import { apiFetch } from "./client";
 export type NotificationItem = {
   id: number;
   readingLogId: number | null;
-  type: "APPROVED" | "REVISION_REQUESTED" | "COMPLETION_APPROVED" | string;
+  inquiryId: number | null;
+  type: "APPROVED" | "REVISION_REQUESTED" | "COMPLETION_APPROVED" | "INQUIRY_ANSWERED" | string;
   message: string;
   read: boolean;
   createdAt: string;
@@ -48,10 +49,13 @@ export function notificationTitle(type: NotificationItem["type"]): string {
   if (type === "APPROVED") return "서평이 승인됐어요";
   if (type === "REVISION_REQUESTED") return "서평 보완요청이 왔어요";
   if (type === "COMPLETION_APPROVED") return "완주가 승인됐어요";
+  if (type === "INQUIRY_ANSWERED") return "질문에 답변이 달렸어요";
   return "새 알림";
 }
 
 /** 알림을 누르면 이동할 곳. 심사 결과는 그 기록의 수첩 화면(사서 코멘트, 다시 제출 버튼이 있음)입니다. 완주 승인처럼 기록이 없는 알림은 null입니다. */
 export function notificationLink(notice: NotificationItem): string | null {
+  // 질문 답변 알림은 내 질문 목록으로 이동
+  if (notice.type === "INQUIRY_ANSWERED") return "/my-questions";
   return notice.readingLogId ? `/library/notes?log=${notice.readingLogId}` : null;
 }
