@@ -203,11 +203,6 @@ body.content-zoomed-more .page-content :is(.home-section-intro p, .home-track-la
   display: grid;
   gap: 2px;
 }
-.profile-identity small {
-  color: #66756d;
-  font-size: 10px;
-  font-weight: 500;
-}
 .user-logout-button {
   min-height: 34px;
   padding: 0 12px;

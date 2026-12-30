@@ -55,7 +55,7 @@ export function notificationTitle(type: NotificationItem["type"]): string {
 
 /** 알림을 누르면 이동할 곳. 심사 결과는 그 기록의 수첩 화면(사서 코멘트, 다시 제출 버튼이 있음)입니다. 완주 승인처럼 기록이 없는 알림은 null입니다. */
 export function notificationLink(notice: NotificationItem): string | null {
-  // 질문 답변 알림은 내 질문 목록으로 이동
-  if (notice.type === "INQUIRY_ANSWERED") return "/my-questions";
+  // 질문 답변 알림은 내 질문 목록으로 이동해 그 질문을 펼친다
+  if (notice.type === "INQUIRY_ANSWERED") return notice.inquiryId ? `/my-questions?question=${notice.inquiryId}` : "/my-questions";
   return notice.readingLogId ? `/library/notes?log=${notice.readingLogId}` : null;
 }

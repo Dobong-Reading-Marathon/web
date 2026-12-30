@@ -1,18 +1,14 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { faqCategoryLabel, getMyQuestions, type MyQuestion } from "../api/faqQuestions";
+import { Link, useSearchParams } from "react-router-dom";
+import { getMyQuestions, type MyQuestion } from "../api/faqQuestions";
+import MyQuestionItem from "../components/MyQuestionItem";
 import UserLayout from "../components/UserLayout";
 import "./Faq.css";
 
-function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "날짜 정보 없음";
-  return new Intl.DateTimeFormat("ko-KR", {
-    year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit",
-  }).format(date);
-}
-
 export default function MyFaqQuestions() {
+  // 알림의 "답변 보기"로 들어오면 주소에 질문 id가 있다 (/my-questions?question=3)
+  const [searchParams] = useSearchParams();
+  const focusedId = Number(searchParams.get("question"));
   const [questions, setQuestions] = useState<MyQuestion[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -50,22 +46,7 @@ export default function MyFaqQuestions() {
             : error ? <p className="faq-empty" role="alert">{error}</p>
               : questions.length === 0 ? <p className="faq-empty">아직 작성한 질문이 없어요. 질문 추가하기를 눌러 첫 질문을 남겨 주세요.</p>
                 : <div className="faq-my-question-list">{questions.map((question) => (
-                  <article className="faq-my-question" key={question.id}>
-                    <div className="faq-my-question-meta">
-                      <span className="faq-category-label">{faqCategoryLabel(question.category)}</span>
-                      <span className={`faq-answer-status${question.answered ? " is-answered" : ""}`}>{question.answered ? "답변 완료" : "답변 대기"}</span>
-                      <time dateTime={question.createdAt}>{formatDate(question.createdAt)}</time>
-                      <b>질문 {question.myNo}</b>
-                    </div>
-                    <p>{question.question}</p>
-                    {question.answered && (
-                      <div className="faq-my-answer">
-                        <b>답변</b>
-                        <p>{question.answer}</p>
-                        {question.answeredAt && <time dateTime={question.answeredAt}>{formatDate(question.answeredAt)}</time>}
-                      </div>
-                    )}
-                  </article>
+                  <MyQuestionItem key={question.id} question={question} focused={question.id === focusedId} />
                 ))}</div>}
         </section>
       </main>
