@@ -50,7 +50,6 @@ export default function AddFaqQuestion() {
           <div className="faq-hero-copy">
             <span className="faq-eyebrow">MY QUESTIONS</span>
             <h1>질문 추가하기</h1>
-            <p>질문할 분야를 선택하고 문의 내용을 적어 주세요.</p>
           </div>
           <Link className="faq-secondary-button" to="/my-questions">내 질문 목록</Link>
         </section>

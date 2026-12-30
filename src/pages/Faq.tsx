@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { FAQ_CATEGORIES, faqCategoryLabel, getFaqs, type FaqCategory, type FaqItem } from "../api/faqQuestions";
-import { getCurrentUser } from "../api/users";
 import Icon from "../components/Icon";
-import UserLayout, { PlainLayout } from "../components/UserLayout";
+import UserLayout from "../components/UserLayout";
 import "./Faq.css";
 
 // 기본 안내. 관리자가 등록한 FAQ 뒤에 보여 준다
@@ -21,19 +20,11 @@ const DEFAULT_FAQS: Omit<FaqItem, "id">[] = [
 export default function Faq() {
   const [category, setCategory] = useState<FaqCategory | "ALL">("ALL");
   const [query, setQuery] = useState("");
-  const [isMember, setIsMember] = useState(false);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
   const [error, setError] = useState("");
 
+  // 로그인한 참가자만 들어오는 화면 (App.tsx의 RequireUser)
   useEffect(() => {
-    const controller = new AbortController();
-    getCurrentUser(controller.signal).then(() => setIsMember(true)).catch(() => setIsMember(false));
-    return () => controller.abort();
-  }, []);
-
-  // 등록된 FAQ는 로그인한 참가자만 불러올 수 있다
-  useEffect(() => {
-    if (!isMember) return;
     const controller = new AbortController();
     getFaqs(controller.signal)
       .then((result) => { if (!controller.signal.aborted) setFaqs(result); })
@@ -41,7 +32,7 @@ export default function Faq() {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "자주 묻는 질문을 불러오지 못했어요.");
       });
     return () => controller.abort();
-  }, [isMember]);
+  }, []);
 
   const filtered = useMemo(() => [...faqs, ...DEFAULT_FAQS].filter((item) =>
     (category === "ALL" || item.category === category)
@@ -50,26 +41,31 @@ export default function Faq() {
 
   const content = (
     <main className="faq-page">
-      <section className="faq-hero">
+      <section className="faq-hero faq-main-hero">
+        <div className="faq-hero-mark" aria-hidden="true"><span>Q</span></div>
         <div className="faq-hero-copy">
           <span className="faq-eyebrow">도봉도서관 독서마라톤 안내</span>
           <h1>자주 묻는 질문</h1>
-          <p>참가부터 완주까지, 궁금한 내용을 빠르게 찾아보세요.</p>
         </div>
-        <div className="faq-hero-mark" aria-hidden="true"><span>Q</span></div>
+        <div className="faq-hero-actions">
+          <Link className="faq-secondary-button" to="/my-questions">내 질문 모아보기</Link>
+          <Link className="faq-primary-button" to="/my-questions/new">질문 추가하기</Link>
+        </div>
       </section>
 
-      <section className="faq-board" aria-label="FAQ 게시판">
+      <section className="faq-board" aria-label="자주 묻는 질문">
         <div className="faq-board-heading">
           <div><span>FAQ BOARD</span><h2>무엇이 궁금하신가요?</h2></div>
+        </div>
+
+        <div className="faq-filters">
+          <div className="faq-categories" role="group" aria-label="질문 분류">
+            {[{ value: "ALL" as const, label: "전체" }, ...FAQ_CATEGORIES].map((item) => <button key={item.value} type="button" className={category === item.value ? "is-selected" : ""} onClick={() => setCategory(item.value)}>{item.label}</button>)}
+          </div>
           <label className="faq-search">
             <Icon n="search" s={16} />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="질문 검색" aria-label="질문 검색" />
           </label>
-        </div>
-
-        <div className="faq-categories" role="group" aria-label="질문 분류">
-          {[{ value: "ALL" as const, label: "전체" }, ...FAQ_CATEGORIES].map((item) => <button key={item.value} type="button" className={category === item.value ? "is-selected" : ""} onClick={() => setCategory(item.value)}>{item.label}</button>)}
         </div>
 
         {error && <p className="faq-form-error" role="alert">{error}</p>}
@@ -88,15 +84,8 @@ export default function Faq() {
           {filtered.length === 0 && <p className="faq-empty">조건에 맞는 질문이 없어요. 다른 분류나 검색어로 찾아보세요.</p>}
         </div>
       </section>
-
-      <section className="faq-questions-link">
-        <Link className="faq-primary-button faq-my-questions-button" to={isMember ? "/my-questions" : "/login"}>
-          {isMember ? "내 질문 모아보기" : "로그인하고 질문하기"}
-        </Link>
-      </section>
-
     </main>
   );
 
-  return isMember ? <UserLayout active="faq">{content}</UserLayout> : <PlainLayout>{content}</PlainLayout>;
+  return <UserLayout active="faq">{content}</UserLayout>;
 }

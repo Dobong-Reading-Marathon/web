@@ -126,10 +126,8 @@ export function PlainHeader() {
       </Link>
       <nav className="primary-navigation" aria-label="주요 메뉴">
         <Link to="/rules">대회 요강</Link>
-        <Link to="/faq">FAQ 게시판</Link>
       </nav>
       <div className="header-actions">
-        <Link className="mobile-faq-link" to="/faq">FAQ</Link>
         <button
           className="content-zoom-button"
           type="button"

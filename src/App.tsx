@@ -39,7 +39,7 @@ import { AUTHENTICATION_REQUIRED_EVENT, clearAuthToken } from "./api/client";
 
 const USER_ONLY_PATHS = [
   "/library", "/calendar", "/join", "/course-change", "/certificate",
-  "/notifications", "/records", "/register", "/search", "/my-questions",
+  "/notifications", "/records", "/register", "/search", "/faq", "/my-questions",
 ];
 
 function isPathWithin(pathname: string, basePath: string) {
@@ -101,7 +101,7 @@ export default function App() {
         <Route path="/library/books" element={<RequireUser><LibraryBooks /></RequireUser>} />
         <Route path="/calendar" element={<RequireUser><Calendar /></RequireUser>} />
         <Route path="/rules" element={<Rules />} />
-        <Route path="/faq" element={<Faq />} />
+        <Route path="/faq" element={<RequireUser><Faq /></RequireUser>} />
         <Route path="/my-questions" element={<RequireUser><MyFaqQuestions /></RequireUser>} />
         <Route path="/my-questions/new" element={<RequireUser><AddFaqQuestion /></RequireUser>} />
         <Route path="/join" element={<RequireUser><Join /></RequireUser>} />
