@@ -36,7 +36,7 @@ import { AUTHENTICATION_REQUIRED_EVENT, clearAuthToken } from "./api/client";
 
 const USER_ONLY_PATHS = [
   "/library", "/calendar", "/join", "/course-change", "/certificate",
-  "/notifications", "/records", "/register", "/search",
+  "/notifications", "/records", "/register", "/search", "/my-questions",
 ];
 
 function isPathWithin(pathname: string, basePath: string) {

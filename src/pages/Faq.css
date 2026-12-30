@@ -55,7 +55,6 @@
 .faq-my-questions-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .faq-my-questions-title h2 { margin: 0; font-size: 20px; }
 .faq-my-questions-title > span { color: #54715f; font-size: 11px; font-weight: 700; }
-.faq-storage-note { margin: 9px 0 0; color: #78867d; font-size: 10px; }
 .faq-question-page-form { margin-top: 36px; padding: 28px; }
 .faq-question-page-form textarea { min-height: 190px; }
 .faq-form-error { margin: 0; color: #a13f35; font-size: 12px; }
@@ -89,8 +88,13 @@
 .faq-my-question:last-child { border-bottom: 0; }
 .faq-my-question-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 12px; color: #78867d; font-size: 10px; }
 .faq-my-question-meta b { margin-left: auto; color: #4e6757; font-size: 10px; }
-.faq-my-question h3 { margin: 12px 0 7px; font-size: 14px; }
-.faq-my-question > p { margin: 0; color: #607066; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.faq-my-question > p { margin: 12px 0 0; color: #607066; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.faq-answer-status { padding: 5px 9px; border-radius: 99px; color: #7a6a45; background: #f8f2e2; font-size: 10px; font-weight: 700; }
+.faq-answer-status.is-answered { color: #fff; background: #2f7d5f; }
+.faq-my-answer { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: #f3f8f5; }
+.faq-my-answer b { color: #2f7d5f; font-size: 11px; }
+.faq-my-answer p { margin: 6px 0; color: #43544a; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.faq-my-answer time { color: #78867d; font-size: 10px; }
 
 @media (max-width: 700px) {
   .faq-page { width: 92%; margin: 22px auto 52px; }

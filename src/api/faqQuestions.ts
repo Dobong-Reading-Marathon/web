@@ -1,45 +1,62 @@
-const STORAGE_KEY = "dobong-faq-questions";
+import { apiFetch } from "./client";
 
-export type SubmittedQuestion = {
-  id: string;
-  ownerId: number;
-  category: string;
-  title: string;
-  content: string;
-  createdAt: string;
+// 질문 카테고리. value는 서버 값(InquiryCategory), label은 화면에 보이는 이름
+export const FAQ_CATEGORIES = [
+  { value: "PARTICIPATION", label: "참가" },
+  { value: "COURSE", label: "코스" },
+  { value: "RECORD", label: "기록" },
+  { value: "COMPLETION", label: "완주" },
+  { value: "ACCOUNT", label: "계정" },
+  { value: "ETC", label: "기타" },
+] as const;
+
+export type FaqCategory = (typeof FAQ_CATEGORIES)[number]["value"];
+
+// 자주 묻는 질문 한 건 (GET /api/faqs)
+export type FaqItem = {
+  id: number;
+  category: FaqCategory;
+  question: string;
+  answer: string;
 };
 
-function readAll(): SubmittedQuestion[] {
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is SubmittedQuestion => {
-      if (!item || typeof item !== "object") return false;
-      const value = item as Record<string, unknown>;
-      return typeof value.id === "string"
-        && typeof value.ownerId === "number"
-        && typeof value.category === "string"
-        && typeof value.title === "string"
-        && typeof value.content === "string"
-        && typeof value.createdAt === "string";
-    });
-  } catch {
-    return [];
-  }
+// 내가 남긴 질문 한 건 (GET /api/inquiries)
+export type MyQuestion = {
+  id: number;
+  myNo: number;
+  category: FaqCategory;
+  question: string;
+  createdAt: string;
+  answered: boolean;
+  answer: string | null;
+  answeredAt: string | null;
+};
+
+// 서버 값을 화면 이름으로 바꾸기
+export function faqCategoryLabel(value: FaqCategory): string {
+  return FAQ_CATEGORIES.find((item) => item.value === value)?.label ?? "기타";
 }
 
-export function getMyFaqQuestions(ownerId: number): SubmittedQuestion[] {
-  return readAll()
-    .filter((question) => question.ownerId === ownerId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+// 자주 묻는 질문 목록
+export async function getFaqs(signal?: AbortSignal): Promise<FaqItem[]> {
+  const response = await apiFetch("/api/faqs", { signal }, { quiet: true });
+  if (!response.ok) throw new Error("자주 묻는 질문을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+  return await response.json() as FaqItem[];
 }
 
-export function saveFaqQuestion(input: Omit<SubmittedQuestion, "id" | "createdAt">): SubmittedQuestion {
-  const question: SubmittedQuestion = {
-    ...input,
-    id: `FAQ-${Date.now()}`,
-    createdAt: new Date().toISOString(),
-  };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify([question, ...readAll()]));
-  return question;
+// 내가 남긴 질문 목록 (최신순)
+export async function getMyQuestions(signal?: AbortSignal): Promise<MyQuestion[]> {
+  const response = await apiFetch("/api/inquiries", { signal });
+  if (!response.ok) throw new Error("질문 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+  return await response.json() as MyQuestion[];
+}
+
+// 질문 남기기
+export async function createQuestion(category: FaqCategory, question: string): Promise<void> {
+  const response = await apiFetch("/api/inquiries", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ category, question }),
+  });
+  if (!response.ok) throw new Error("질문을 등록하지 못했어요. 잠시 후 다시 시도해 주세요.");
 }
