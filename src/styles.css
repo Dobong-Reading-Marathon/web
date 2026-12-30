@@ -971,6 +971,15 @@ td {
   border-top: 1px solid #e4ebe6;
   white-space: nowrap;
 }
+.rules-course-table table {
+  font-size: 17px;
+}
+.rules-course-table th {
+  font-size: 15px;
+}
+.rules-course-table td.numeric-value {
+  font-weight: 400;
+}
 .calendar-grid {
   display: grid;
   /* minmax(0, 1fr): 긴 책 제목 때문에 열 너비가 늘어나지 않게 함 */
