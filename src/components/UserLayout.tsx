@@ -20,7 +20,6 @@ function UserHeader({ active }: { active: UserNav }) {
   const navigate = useNavigate();
   const [userName, setUserName] = useState("사용자");
   const unreadCount = useUnreadNotifications();
-  const [loginId, setLoginId] = useState("");
   const [contentZoom, setContentZoom] = useState(() => {
     const saved = Number(localStorage.getItem("content-zoom"));
     return saved === 1 || saved === 2 ? saved : 0;
@@ -40,12 +39,10 @@ function UserHeader({ active }: { active: UserNav }) {
     getCurrentUser(controller.signal)
       .then((user) => {
         setUserName(user.name?.trim() || "사용자");
-        setLoginId(user.loginId?.trim() || "");
       })
       .catch(() => {
         if (!controller.signal.aborted) {
           setUserName("사용자");
-          setLoginId("");
         }
       });
     return () => controller.abort();
@@ -97,7 +94,7 @@ function UserHeader({ active }: { active: UserNav }) {
         </Link>
         <Link className="profile-name" to="/my" aria-label={`${userName}님 마이페이지로 이동`}>
           <span className="avatar">{userName.slice(0, 1)}</span>
-          <span className="profile-identity">{userName}님{loginId && <small>{loginId}</small>}</span>
+          <span className="profile-identity">{userName}님</span>
         </Link>
         <button className="user-logout-button" type="button" onClick={() => void handleLogout()}>로그아웃</button>
       </div>
