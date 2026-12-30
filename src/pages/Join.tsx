@@ -4,8 +4,9 @@ import Chip from "../components/Chip";
 import Icon from "../components/Icon";
 import Tower from "../components/Tower";
 import UserLayout from "../components/UserLayout";
-import { formatCourseCriteria, formatCourseName, formatDate, useCurrentRound } from "../api/currentRound.ts";
+import { formatCourseSelectionCriteria, formatCourseName, formatDate, useCurrentRound } from "../api/currentRound.ts";
 import { applyForEnrollment, EnrollmentApiError, getCurrentEnrollment, type CurrentEnrollment } from "../api/enrollments";
+import "./CourseChange.css";
 //피그마12_참가신청
 
 export default function Join() {
@@ -17,6 +18,9 @@ export default function Join() {
   const [applicationLoading, setApplicationLoading] = useState(false);
   const [applicationError, setApplicationError] = useState<string | null>(null);
   const [applicationMessage, setApplicationMessage] = useState<string | null>(null);
+  const [familyRole, setFamilyRole] = useState<"LEADER" | "MEMBER">("LEADER");
+  const [leaderLoginId, setLeaderLoginId] = useState("");
+  const [leaderName, setLeaderName] = useState("");
   const courses = round?.courses ?? [];
   const selectedCourse = courses.find((course) => course.id === selectedCourseId) ?? null;
 
@@ -51,11 +55,21 @@ export default function Join() {
 
   async function handleApply() {
     if (selectedCourseId === null) return;
+    if (selectedCourse?.family && familyRole === "MEMBER" && (!leaderLoginId.trim() || !leaderName.trim())) {
+      setApplicationError("대표자의 앱 아이디와 이름을 입력해 주세요.");
+      return;
+    }
     setApplicationLoading(true);
     setApplicationError(null);
     setApplicationMessage(null);
     try {
-      const enrollment = await applyForEnrollment(selectedCourseId);
+      const enrollment = await applyForEnrollment(selectedCourseId, selectedCourse?.family ? {
+        familyRole,
+        ...(familyRole === "MEMBER" ? {
+          familyLeaderLoginId: leaderLoginId.trim(),
+          familyLeaderName: leaderName.trim(),
+        } : {}),
+      } : undefined);
       setCurrentEnrollment(enrollment);
       setApplicationMessage(`${formatCourseName(enrollment.course)} 신청이 완료됐어요.`);
     } catch (cause) {
@@ -112,7 +126,7 @@ export default function Join() {
                   aria-label={course.name}
                 />
               </span>
-              <span className="text-small text-muted">{formatCourseCriteria(course)}{course.family ? " · 가족 합산" : ""}</span>
+              <span className="text-small text-muted">{formatCourseSelectionCriteria(course)}{course.family ? " · 가족 신청" : ""}</span>
               {currentEnrollment?.course.id === course.id && <Chip k="ok">현재 신청 코스</Chip>}
               {!currentEnrollment && selectedCourseId === course.id && <Chip k="line">선택한 코스</Chip>}
             </label>
@@ -156,12 +170,26 @@ export default function Join() {
               </div>
               <div className="data-row" style={{ justifyContent: "space-between" }}>
                 <span className="text-muted">완주 기준</span>
-                <b>{selectedCourse ? formatCourseCriteria(selectedCourse) : "-"}</b>
+                <b>{selectedCourse ? formatCourseSelectionCriteria(selectedCourse) : "-"}</b>
               </div>
-              <div className="data-row" style={{ justifyContent: "space-between" }}>
-                <span className="text-muted">가족 구성원</span>
-                <b>{selectedCourse?.family ? "가족 구성원 등록 필요" : selectedCourse ? "해당 없음" : "-"}</b>
-              </div>
+              {selectedCourse?.family && !currentEnrollment && <div className="course-change-family join-family-fields">
+                <h3 className="card-title">가족 신청 정보</h3>
+                <label className="form-field"><span>가족 역할</span>
+                  <select className="text-input" value={familyRole} onChange={(event) => setFamilyRole(event.target.value as "LEADER" | "MEMBER")}>
+                    <option value="LEADER">대표</option>
+                    <option value="MEMBER">구성원</option>
+                  </select>
+                </label>
+                {familyRole === "MEMBER" && <>
+                  <label className="form-field"><span>대표자 앱 아이디</span>
+                    <input className="text-input" placeholder="대표자 앱 아이디 입력" maxLength={50} value={leaderLoginId} onChange={(event) => setLeaderLoginId(event.target.value)} />
+                  </label>
+                  <label className="form-field"><span>대표자 이름</span>
+                    <input className="text-input" placeholder="대표자 이름 입력" maxLength={50} value={leaderName} onChange={(event) => setLeaderName(event.target.value)} />
+                  </label>
+                </>}
+                <p className="text-small text-muted">가족 대표에게 30권 대출 혜택이 있으며 완주는 각자 판정합니다.</p>
+              </div>}
               {currentEnrollment ? (
                 <div className="notice notice--success">
                   <Icon n="lock" s={18} sw={1.8} />
@@ -184,9 +212,9 @@ export default function Join() {
               <div className="content-card-header">
                 <h2 className="card-title">현재 참가 신청</h2>
               </div>
-              <p className="text-small text-muted">{formatCourseName(currentEnrollment.course)} · {formatCourseCriteria(currentEnrollment.course)}</p>
+              <p className="text-small text-muted">{formatCourseName(currentEnrollment.course)} · {formatCourseSelectionCriteria(currentEnrollment.course)}</p>
               <Link to="/course-change" className="button">코스 변경 화면 보기</Link>
-              <p className="text-extra-small text-muted">코스 변경 API가 제공되기 전에는 이 화면에서 신청 내용을 저장할 수 없어요.</p>
+              <p className="text-extra-small text-muted">신청 기간에는 코스 변경 화면에서 신청 내용을 바꿀 수 있어요.</p>
             </div>}
           </div>
         </div>

@@ -12,9 +12,8 @@ function formatRuleDate(value: string): string {
   return value.slice(0, 10).replaceAll("-", ".");
 }
 
-function courseCriteriaSummary(courses: Array<{ targetPages: number; targetBooks: number; targetReviews: number }>): string {
+function courseCriteriaSummary(courses: Array<{ targetBooks: number; targetReviews: number }>): string {
   const criteria = [
-    courses.some((course) => course.targetPages > 0) ? "쪽수" : null,
     courses.some((course) => course.targetBooks > 0) ? "권수" : null,
     courses.some((course) => course.targetReviews > 0) ? "서평 편수" : null,
   ].filter((value): value is string => value !== null);
@@ -186,12 +185,11 @@ export default function Rules() {
             <h2 className="card-title">코스별 기준</h2>
             {round && <Chip k="line">{round.year}년 {round.roundNo}회차 기준</Chip>}
           </div>
-          <div className="table-wrapper">
+          <div className="table-wrapper rules-course-table">
             <table>
               <thead>
                 <tr>
                   <th>코스</th>
-                  <th>쪽수</th>
                   <th>권수</th>
                   <th>서평</th>
                 </tr>
@@ -200,14 +198,13 @@ export default function Rules() {
                 {round?.courses.map((course) => (
                   <tr key={course.id}>
                     <td><b>{formatCourseName(course)}</b></td>
-                    <td className="numeric-value">{course.targetPages > 0 ? `${new Intl.NumberFormat("ko-KR").format(course.targetPages)}쪽` : "-"}</td>
                     <td className="numeric-value">{course.targetBooks > 0 ? `${course.targetBooks}권` : "-"}</td>
                     <td className="numeric-value">{course.targetReviews > 0 ? `서평 ${course.targetReviews}편` : "-"}</td>
                   </tr>
                 ))}
-                {loading && <tr><td colSpan={4}>코스 정보를 불러오는 중입니다.</td></tr>}
-                {error && <tr><td colSpan={4}>{error}</td></tr>}
-                {!loading && !error && round?.courses.length === 0 && <tr><td colSpan={4}>등록된 코스가 없습니다.</td></tr>}
+                {loading && <tr><td colSpan={3}>코스 정보를 불러오는 중입니다.</td></tr>}
+                {error && <tr><td colSpan={3}>{error}</td></tr>}
+                {!loading && !error && round?.courses.length === 0 && <tr><td colSpan={3}>등록된 코스가 없습니다.</td></tr>}
               </tbody>
             </table>
           </div>

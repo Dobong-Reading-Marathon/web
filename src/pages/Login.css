@@ -354,6 +354,9 @@
   padding: 27px;
   background: #fff9e8;
 }
+.password-reset-panel h2 {
+  font-size: 19px;
+}
 
 .password-reset-steps {
   display: grid;
@@ -361,7 +364,7 @@
   margin: 17px 0;
   padding-left: 17px;
   color: #526058;
-  font-size: 10px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
