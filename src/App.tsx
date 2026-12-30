@@ -30,6 +30,9 @@ import AdminParticipants from "./pages/AdminParticipants.tsx";
 import AdminParticipantRecords from "./pages/AdminParticipantRecords.tsx";
 import AdminReviews from "./pages/AdminReviews.tsx";
 import AdminRounds from "./pages/AdminRounds.tsx";
+import AdminInquiries from "./pages/AdminInquiries.tsx";
+import AdminInquiryAnswer from "./pages/AdminInquiryAnswer.tsx";
+import AdminFaqCreate from "./pages/AdminFaqCreate.tsx";
 import AdminLogin from "./pages/AdminLogin.tsx";
 import RequireUser from "./components/RequireUser.tsx";
 import { AUTHENTICATION_REQUIRED_EVENT, clearAuthToken } from "./api/client";
@@ -123,6 +126,9 @@ export default function App() {
         <Route path="/admin/participants/:enrollmentId/records" element={<AdminParticipantRecords />} />
         <Route path="/admin/reviews" element={<AdminReviews />} />
         <Route path="/admin/rounds" element={<AdminRounds />} />
+        <Route path="/admin/inquiries" element={<AdminInquiries />} />
+        <Route path="/admin/inquiries/:inquiryId" element={<AdminInquiryAnswer />} />
+        <Route path="/admin/faqs/new" element={<AdminFaqCreate />} />
       </Routes>
     </div>
   );

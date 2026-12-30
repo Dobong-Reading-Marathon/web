@@ -137,6 +137,23 @@
     display: none;
 }
 
+/* ---------- Narrow desktop ---------- */
+@media (max-width: 1180px) {
+    .admin-header {
+        gap: 16px;
+        padding: 0 20px;
+    }
+
+    .admin-nav {
+        gap: 0;
+    }
+
+    .admin-nav > a {
+        gap: 6px;
+        padding: 0 10px;
+    }
+}
+
 /* ---------- Mobile ---------- */
 @media (max-width: 760px) {
     .admin-header {
@@ -179,7 +196,7 @@
         bottom: 0;
         z-index: 10;
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(5, 1fr);
         min-height: 60px;
         padding: 6px 6px max(6px, env(safe-area-inset-bottom));
         border-top: 1px solid #e0e8e3;
