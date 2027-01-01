@@ -130,8 +130,17 @@ export default function Home() {
     });
   }, [calendar, year, month, today]);
 
-  const targetKm = progress?.pages.target ? progress.pages.target / 1000 : 0;
-  const kmPercent = targetKm ? Math.min(100, (progress?.readKm ?? 0) / targetKm * 100) : 0;
+  // 코스에 있는 기준만 쓴다. 2027 코스는 쪽수 기준이 0이라 대출 권수와 서평만 남는다
+  const goals = progress ? [
+    { label: "대출", unit: "권", ...progress.books },
+    { label: "서평", unit: "편", ...progress.reviews },
+    { label: "쪽수", unit: "쪽", ...progress.pages },
+  ].filter((goal) => goal.target > 0) : [];
+  const goalPercent = goals.length ? Math.floor(goals.reduce((sum, goal) => sum + goal.percent, 0) / goals.length) : 0;
+  const remainingText = goals.filter((goal) => goal.remaining > 0).map((goal) => `${goal.label} ${number(goal.remaining)}${goal.unit}`).join(", ");
+  const heroText = !progress ? "오늘 읽은 한 쪽이 완주의 기록이 돼요."
+    : progress.status === "COMPLETED" ? "완주를 축하해요!"
+      : remainingText ? `완주까지 ${remainingText} 남았어요.` : "완주 기준을 모두 채웠어요.";
   const unread = notices.filter((notice) => !notice.read).length;
   const bookStatus = (status: LibraryBook["status"]) => statusInfo(status === "NO_RECORD" ? "DRAFT" : status);
 
@@ -142,14 +151,19 @@ export default function Home() {
       <section className="home-hero"><Tower w={440} /><div className="home-hero-copy">
       <span className="home-tag">{progress?.course ? formatCourseName(progress.course) : "독서마라톤"}{progress?.course ? ` · ${formatCourseDistance(progress.course)}` : ""}</span>
       <h1>{name}님,<br />오늘도 한 쪽부터</h1>
-      <p>{progress ? `결승까지 ${Math.max(0, targetKm - progress.readKm).toFixed(2)}km 남았어요. 승인된 기록만 거리에 반영돼요.` : "오늘 읽은 한 쪽이 완주의 기록이 돼요."}</p>
+      <p>{heroText}</p>
       <div className="home-actions"><Link to="/records/new" className="home-button light">독서기록 쓰기</Link><Link to="/register" className="home-button outline">도서 등록</Link></div>
       {unsubmitted > 0 && <Link to="/library?status=DRAFT" className="home-unsubmitted">제출하지 않은 서평 {unsubmitted}편이 남았어요 →</Link>}
       </div></section>
     </div>
 
-    <section className="home-overview"><div className="home-section-intro"><h2>내 기록<br />한눈에</h2><p>{progress ? `${progress.course.name} 완주까지, 세 가지 기준을 모두 채우면 자동으로 완주 승인 대기가 돼요.` : "참가 신청 후 독서 기록 현황을 확인할 수 있어요."}</p>{progress && <><div className="home-progress-track"><i style={{ width: `${kmPercent}%` }} /><b style={{ left: `${kmPercent}%` }} /></div><div className="home-track-label"><span>0km</span><span>{Math.max(0, targetKm - progress.readKm).toFixed(2)}km 결승</span></div><Link to="/course-change" className="home-text-link">코스 변경</Link></>}</div>
-      <div className="home-metrics"><div><b>{progress ? progress.readKm.toFixed(2) : "—"}<small>km</small></b><span>달린 거리 · 1,000쪽 = 1km</span></div><div><b>{progress ? number(progress.pages.current) : "—"}</b><span>쪽수 · 목표 {progress ? `${number(progress.pages.target)}쪽 (${progress.pages.percent}%)` : "불러오는 중"}</span></div><div><b>{progress ? number(progress.completedBooks) : "—"}<small>권</small></b><span>완독 권수 · 내 서재 기준</span></div><div><b>{progress ? number(progress.reviews.current) : "—"}<small>편</small></b><span>서평 · 목표 {progress ? `${number(progress.reviews.target)}편 (${progress.reviews.percent}%)` : "불러오는 중"}</span></div></div>
+    <section className="home-overview"><div className="home-section-intro"><h2>내 기록<br />한눈에</h2><p>{progress ? progress.course.name : "참가 신청 후 독서 기록 현황을 확인할 수 있어요."}</p>{progress && <><div className="home-progress-track"><i style={{ width: `${goalPercent}%` }} /><b style={{ left: `${goalPercent}%` }} /></div><div className="home-track-label"><span>진행률</span><span>{goalPercent}%</span></div><Link to="/course-change" className="home-text-link">코스 변경</Link></>}</div>
+      <div className="home-metrics">
+        <div><b>{progress ? number(progress.books.current) : "—"}<small>권</small></b><span>대출 권수{progress && progress.books.target > 0 && ` · 목표 ${number(progress.books.target)}권 (${progress.books.percent}%)`}</span></div>
+        <div><b>{progress ? number(progress.reviews.current) : "—"}<small>편</small></b><span>서평{progress && progress.reviews.target > 0 && ` · 목표 ${number(progress.reviews.target)}편 (${progress.reviews.percent}%)`}</span></div>
+        <div><b>{progress ? number(progress.pages.current) : "—"}<small>쪽</small></b><span>읽은 쪽수{progress && (progress.pages.target > 0 ? ` · 목표 ${number(progress.pages.target)}쪽 (${progress.pages.percent}%)` : ` · ${progress.readKm.toFixed(2)}km`)}</span></div>
+        <div><b>{progress ? number(progress.completedBooks) : "—"}<small>권</small></b><span>완독 권수</span></div>
+      </div>
     </section>
 
 <section className="home-library">
