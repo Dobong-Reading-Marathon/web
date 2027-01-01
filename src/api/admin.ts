@@ -12,6 +12,7 @@ export interface AdminProgress {
   readKm: number;
   completedBooks: number;
 }
+export type FamilyRole = "LEADER" | "MEMBER";
 export interface AdminParticipant {
   enrollmentId: number;
   userId: number;
@@ -26,6 +27,8 @@ export interface AdminParticipant {
   completedBooks: number;
   certificateNo: string | null;
   enrolledAt: string;
+  /** 가족 코스가 아니면 null */
+  family: { role: FamilyRole; leaderEnrollmentId: number | null; leaderName: string | null; memberCount: number; leaderMissing: boolean } | null;
 }
 export interface AdminParticipantPage {
   roundId: number;
@@ -132,10 +135,21 @@ export function getAdminEnrollmentDetail(enrollmentId: number, signal?: AbortSig
   return requestJson<AdminEnrollmentDetail>(`/api/admin/enrollments/${enrollmentId}`, signal);
 }
 
+/** 서버 오류 코드(code)를 함께 담은 오류 */
+export class AdminRequestError extends Error {
+  readonly code: string | null;
+  constructor(message: string, code: string | null) { super(message); this.code = code; }
+}
+
 async function readAdminError(response: Response) {
   let message = response.status === 401 ? "관리자 로그인이 필요합니다." : `관리자 요청에 실패했습니다. (${response.status})`;
-  try { const body = await response.json() as { message?: string }; if (body.message) message = body.message; } catch { /* Keep status fallback. */ }
-  return new Error(message);
+  let code: string | null = null;
+  try {
+    const body = await response.json() as { code?: string; message?: string; fieldErrors?: { message?: string }[] };
+    code = body.code ?? null;
+    message = body.fieldErrors?.[0]?.message || body.message || message;
+  } catch { /* Keep status fallback. */ }
+  return new AdminRequestError(message, code);
 }
 
 export async function approveAdminCompletion(enrollmentId: number, request: { verifiedLoanCount: number; note?: string }): Promise<CompletionApprovalResult> {
@@ -163,6 +177,59 @@ export async function saveAdminVerifiedLoanCount(enrollmentId: number, verifiedL
   });
   if (!response.ok) throw await readAdminError(response);
   return response.json() as Promise<VerifiedLoanCountResult>;
+}
+
+export interface OfflineEnrollmentResult {
+  userId: number;
+  loginId: string;
+  name: string;
+  enrollmentId: number;
+  courseName: string;
+  /** 새 회원 등록 응답에서 한 번만 온다. 기존 회원이면 null */
+  temporaryPassword: string | null;
+  temporaryPasswordExpiresAt: string | null;
+}
+export interface ExistingMemberEnrollRequest {
+  name: string;
+  phone: string;
+  loanMemberNo?: string;
+  adultConfirmed: boolean;
+  courseId: number;
+  familyRole?: FamilyRole;
+  familyLeaderEnrollmentId?: number;
+}
+export interface OfflineRegistrationRequest extends ExistingMemberEnrollRequest {
+  loginId?: string;
+  writtenConsentConfirmed: boolean;
+}
+
+async function postEnrollment(path: string, request: unknown): Promise<OfflineEnrollmentResult> {
+  const response = await apiFetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  if (!response.ok) throw await readAdminError(response);
+  return response.json() as Promise<OfflineEnrollmentResult>;
+}
+
+/** 오프라인 접수자 등록 (F-0805). 회원 생성과 참가 신청을 한 번에 */
+export const registerOfflineMember = (roundId: number, request: OfflineRegistrationRequest) =>
+  postEnrollment(`/api/admin/rounds/${roundId}/offline-registrations`, request);
+
+/** 이미 가입한 회원의 참가 등록 (F-0805). 전화번호와 이름이 모두 맞아야 한다 */
+export const enrollExistingMember = (roundId: number, request: ExistingMemberEnrollRequest) =>
+  postEnrollment(`/api/admin/rounds/${roundId}/enrollments`, request);
+
+/** 가족 코스의 대표 전체. 구성원을 등록할 때 고른다 */
+export async function getAdminFamilyLeaders(roundId: number, courseId: number, signal?: AbortSignal): Promise<AdminParticipant[]> {
+  const leaders: AdminParticipant[] = [];
+  for (let page = 0, totalPages = 1; page < totalPages; page++) {
+    const data = await getAdminParticipants({ roundId, courseId, page, size: 100, signal });
+    totalPages = data.totalPages;
+    leaders.push(...data.content.filter((item) => item.family?.role === "LEADER"));
+  }
+  return leaders;
 }
 
 export async function exportAdminParticipants(options: { roundId: number; keyword?: string; courseId?: number; status?: AdminCompletionStatus | "" }): Promise<Blob> {
