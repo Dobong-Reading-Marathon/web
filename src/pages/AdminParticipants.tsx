@@ -5,6 +5,8 @@ import type { CurrentRound } from "../api/currentRound";
 import Chip, { type ChipKind } from "../components/Chip";
 import Icon from "../components/Icon";
 import AdminLayout from "../components/AdminLayout";
+import { formatPhone } from "../utils/phone";
+import AdminOfflineRegister from "./AdminOfflineRegister";
 import "./AdminParticipants.css";
 
 const PAGE_SIZE = 8;
@@ -27,14 +29,6 @@ const logInfo = (status: string): { label: string; chip: ChipKind } => {
     default: return { label: "기록 없음", chip: "line" };
   }
 };
-
-// 연락처는 가리지 않고 010-0000-0000 형태로 보여 준다
-function formatPhone(phone: string) {
-  const digits = phone.replace(/\D/g, "");
-  if (digits.length === 11) return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
-  if (digits.length === 10) return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
-  return phone;
-}
 
 type GoalKind = "loan" | "page" | "review";
 
@@ -63,10 +57,6 @@ export default function AdminParticipants() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
-  const [offlineName, setOfflineName] = useState("");
-  const [offlinePhone, setOfflinePhone] = useState("");
-  const [offlineCourse, setOfflineCourse] = useState("");
-  const [offlineMemberNo, setOfflineMemberNo] = useState("");
   const [offlineOpen, setOfflineOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [loanInput, setLoanInput] = useState("");
@@ -112,10 +102,6 @@ export default function AdminParticipants() {
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setPage(0); setQuery(keyword.trim());
-  }
-  function handleOfflineSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setActionMessage("오프라인 접수 API 명세가 없어 입력 내용을 실제 저장하지 않았습니다.");
   }
   function handlePasswordReset() {
     setActionMessage("비밀번호 초기화 API 명세가 없어 실제 초기화는 진행하지 않았습니다.");
@@ -180,8 +166,8 @@ export default function AdminParticipants() {
   }
 
   return <AdminLayout active="participants"><div className="admin-participants-page">
-    <section className="admin-participants-hero"><div><h1>참가자 관리</h1><p>{round ? `${round.year} 회차 참가자 ${number(pageData?.totalElements ?? 0)}명` : "참가자 목록을 불러오고 있어요."}</p></div><div className="admin-participants-hero-actions"><button type="button" className="admin-participant-button green" disabled={!pageData?.content.length} onClick={() => void handleXlsxExport()}><Icon n="download" s={16} /> 명단 다운로드 (XLSX)</button><button type="button" className="admin-participant-button dark" aria-expanded={offlineOpen} aria-controls="offline-register" onClick={() => setOfflineOpen((open) => !open)}><Icon n={offlineOpen ? "x" : "plus"} s={16} /> 오프라인 접수자 등록</button></div></section>
-    {offlineOpen && <section className="admin-participant-card offline-register-card" id="offline-register"><header><div><h2>오프라인 접수자 등록</h2><p>방문 신청자를 대신 등록해요. 회원 생성과 회차 참가 신청이 한 번에 돼요.</p></div><button type="button" className="admin-card-close" onClick={() => setOfflineOpen(false)} aria-label="오프라인 접수자 등록 닫기"><Icon n="x" s={16} /></button></header><form onSubmit={handleOfflineSubmit}><label>이름 <small>필수</small><input required value={offlineName} onChange={(event) => setOfflineName(event.target.value)} /></label><label>전화번호 <small>필수</small><input required type="tel" placeholder="010-0000-0000" value={offlinePhone} onChange={(event) => setOfflinePhone(event.target.value)} /></label><label>코스 <small>필수</small><select required value={offlineCourse} onChange={(event) => setOfflineCourse(event.target.value)}><option value="">코스 선택</option>{round?.courses.map((course) => <option value={course.id} key={course.id}>{course.name}</option>)}</select></label><label>대출회원번호 <small>선택</small><input value={offlineMemberNo} onChange={(event) => setOfflineMemberNo(event.target.value)} /></label><button type="submit" className="admin-participant-button dark">등록하고 참가 신청</button></form></section>}
+    <section className="admin-participants-hero"><div><h1>참가자 관리</h1><p>{round ? `${round.year} 회차 참가자 ${number(pageData?.totalElements ?? 0)}명` : "참가자 목록을 불러오고 있어요."}</p></div><div className="admin-participants-hero-actions"><button type="button" className="admin-participant-button green" disabled={!pageData?.content.length} onClick={() => void handleXlsxExport()}><Icon n="download" s={16} /> 명단 다운로드 (XLSX)</button><button type="button" className="admin-participant-button dark" aria-expanded={offlineOpen} aria-controls="offline-register" disabled={!round || offlineOpen} onClick={() => setOfflineOpen(true)}><Icon n="plus" s={16} /> 오프라인 접수자 등록</button></div></section>
+    {offlineOpen && round && <AdminOfflineRegister round={round} onClose={() => setOfflineOpen(false)} onRegistered={() => setRefreshKey((value) => value + 1)} />}
     {(roundError || participantsError) && <p className="admin-data-error" role="alert">{roundError || participantsError}</p>}
     <section className="admin-participant-list-panel">
       <div className="admin-participant-filter-row"><form className="admin-participant-search" onSubmit={handleSearch}><input value={keyword} maxLength={50} onChange={(event) => setKeyword(event.target.value)} placeholder="이름 또는 연락처 검색" aria-label="이름 또는 연락처 검색" /><button type="submit" aria-label="검색"><Icon n="search" s={18} /></button></form><label className="admin-select-wrap"><span className="sr-only">코스 필터</span><select value={courseId} onChange={(event) => { setCourseId(event.target.value); setPage(0); }}><option value="">코스 전체</option>{round?.courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}</select></label><label className="admin-select-wrap"><span className="sr-only">상태 필터</span><select value={status} onChange={(event) => { setStatus(event.target.value as AdminCompletionStatus | ""); setPage(0); }}><option value="">상태 전체</option><option value="IN_PROGRESS">진행 중</option><option value="APPROVAL_EXPECTED">완주 승인 예정</option><option value="PENDING_APPROVAL">완주 승인 대기</option><option value="COMPLETED">완주 승인</option></select></label></div>
