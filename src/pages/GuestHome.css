@@ -4,3 +4,55 @@
 .guest-rules-banner{justify-content:center!important}.guest-rules-banner .page-heading-row{justify-content:center!important}
 
 .guest-home-top{display:flex;flex-direction:column;gap:16px}
+.guest-marathon-art {
+  align-items: center;
+  padding: 24px;
+}
+.guest-marathon-art img {
+  display: block;
+  position: absolute;
+  right: 3%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 550px;
+  max-width: none;
+  flex-shrink: 0;
+  height: auto;
+  border-radius: 18px;
+}
+.guest-hero .guest-marathon-art {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  background: linear-gradient(to right, transparent 52%, #2f7d5f 52%);
+  pointer-events: none;
+}
+.guest-hero .guest-hero-copy {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 1100px) {
+  .guest-hero .guest-hero-copy {
+    position: relative;
+    z-index: 1;
+  }
+  .guest-hero .guest-marathon-art {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+  .guest-hero .guest-marathon-art img {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 550px;
+    height: auto;
+    border-radius: 0;
+    opacity: .18;
+    mask-image: linear-gradient(to right, transparent, #000 60%);
+  }
+}

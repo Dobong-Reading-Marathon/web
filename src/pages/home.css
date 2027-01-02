@@ -34,6 +34,38 @@
   width: min(42%, 440px);
   height: auto;
 }
+.home-hero-image {
+  position: absolute;
+  right: 3%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 550px;
+  height: auto;
+  border-radius: 20px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.home-hero:has(.home-hero-image) .home-hero-copy {
+  max-width: 48%;
+}
+@media (max-width: 1100px) {
+  .home-hero:has(.home-hero-image) {
+    flex-direction: row;
+    align-items: center;
+  }
+  .home-hero:has(.home-hero-image) .home-hero-copy {
+    max-width: 100%;
+  }
+  .home-hero-image {
+    position: absolute;
+    right: 0;
+    max-width: none;
+    border-radius: 0;
+    opacity: .22;
+    pointer-events: none;
+    mask-image: linear-gradient(to right, transparent, #000 60%);
+  }
+}
 .home-hero-copy {
   position: relative;
   z-index: 1;
