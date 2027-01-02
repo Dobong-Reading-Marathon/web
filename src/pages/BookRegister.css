@@ -194,6 +194,12 @@
   object-fit: cover;
 }
 
+/* 등록번호 바코드 스캔 */
+.registration-scanner {
+  display: grid;
+  gap: 10px;
+}
+
 .camera-guide {
   position: absolute;
   inset: 30% 12%;
