@@ -5,7 +5,7 @@ export default function AdminInquiryTabs({ active }: { active: "inquiries" | "fa
   return (
     <nav className="admin-inquiry-tabs" aria-label="질문 관리 메뉴">
       <Link to="/admin/inquiries" className={active === "inquiries" ? "is-active" : ""}>참가자 질문</Link>
-      <Link to="/admin/faqs/new" className={active === "faq" ? "is-active" : ""}>FAQ 등록</Link>
+      <Link to="/admin/faqs" className={active === "faq" ? "is-active" : ""}>자주 묻는 질문</Link>
     </nav>
   );
 }

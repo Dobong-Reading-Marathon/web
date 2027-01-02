@@ -75,8 +75,8 @@ export default function AdminNotices() {
                         <small>{formatDateTime(notice.createdAt)}</small>
                       </span>
                       <span className="admin-notice-actions">
-                        <Link className="admin-inquiry-button is-secondary" to={`/admin/notices/${notice.id}/edit`} aria-label={`${notice.title} 수정`}>수정</Link>
-                        <button type="button" className="admin-inquiry-button is-secondary admin-notice-delete" onClick={() => void remove(notice)} disabled={deletingId !== null} aria-label={`${notice.title} 삭제`}>
+                        <Link className="admin-notice-action" to={`/admin/notices/${notice.id}/edit`} aria-label={`${notice.title} 수정`}>수정</Link>
+                        <button type="button" className="admin-notice-action is-delete" onClick={() => void remove(notice)} disabled={deletingId !== null} aria-label={`${notice.title} 삭제`}>
                           {deletingId === notice.id ? "삭제 중…" : "삭제"}
                         </button>
                       </span>

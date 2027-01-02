@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { FaqCategory } from "./faqQuestions";
+import type { FaqCategory, FaqItem } from "./faqQuestions";
 
 // 참가자가 남긴 질문 한 건 (GET /api/admin/inquiries)
 export type AdminInquiry = {
@@ -57,12 +57,43 @@ export async function answerInquiry(id: number, answer: string): Promise<void> {
   window.dispatchEvent(new Event(INQUIRY_ANSWERED_EVENT));
 }
 
+export type FaqInput = { category: FaqCategory; question: string; answer: string };
+
+// 등록한 자주 묻는 질문 전체 (최신순)
+export async function getAdminFaqs(signal?: AbortSignal): Promise<FaqItem[]> {
+  const response = await apiFetch("/api/admin/faqs", { signal });
+  if (!response.ok) throw await readError(response, "FAQ 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+  return await response.json() as FaqItem[];
+}
+
+// FAQ 한 건. 한 건만 조회하는 API가 없어 목록에서 찾는다
+export async function getAdminFaq(id: number, signal?: AbortSignal): Promise<FaqItem | null> {
+  const faqs = await getAdminFaqs(signal);
+  return faqs.find((item) => item.id === id) ?? null;
+}
+
 // 자주 묻는 질문 등록
-export async function createFaq(input: { category: FaqCategory; question: string; answer: string }): Promise<void> {
+export async function createFaq(input: FaqInput): Promise<void> {
   const response = await apiFetch("/api/admin/faqs", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
   if (!response.ok) throw await readError(response, "FAQ를 등록하지 못했어요. 잠시 후 다시 시도해 주세요.");
+}
+
+// 자주 묻는 질문 수정
+export async function updateFaq(id: number, input: FaqInput): Promise<void> {
+  const response = await apiFetch(`/api/admin/faqs/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await readError(response, "FAQ를 수정하지 못했어요. 잠시 후 다시 시도해 주세요.");
+}
+
+// 자주 묻는 질문 삭제
+export async function deleteFaq(id: number): Promise<void> {
+  const response = await apiFetch(`/api/admin/faqs/${id}`, { method: "DELETE" });
+  if (!response.ok) throw await readError(response, "FAQ를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.");
 }

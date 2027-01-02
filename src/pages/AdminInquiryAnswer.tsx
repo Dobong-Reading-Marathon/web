@@ -7,6 +7,7 @@ import AdminLayout from "../components/AdminLayout";
 import Chip from "../components/Chip";
 import { formatDateTime } from "../utils/formatDateTime";
 import "./AdminInquiries.css";
+import "./AdminNotices.css";
 
 // 관리자: 질문 한 건을 확인하고 답변하기
 export default function AdminInquiryAnswer() {
@@ -96,7 +97,7 @@ export default function AdminInquiryAnswer() {
                     {inquiry.answeredAt && <p className="admin-inquiry-note">{formatDateTime(inquiry.answeredAt)}에 답변했어요.</p>}
                     {message && <p className="admin-inquiry-success" role="status">{message}</p>}
                     <div className="admin-inquiry-actions">
-                      <button type="button" className="admin-inquiry-button is-secondary" onClick={startEdit}>답변 수정</button>
+                      <button type="button" className="admin-notice-action" onClick={startEdit}>답변 수정</button>
                     </div>
                   </div>
                 ) : (
