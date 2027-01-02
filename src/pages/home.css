@@ -36,12 +36,12 @@
 }
 .home-hero-image {
   position: absolute;
-  right: 3%;
+  /* 트랙 선이 배너 오른쪽 끝까지 이어지도록 붙입니다. */
+  right: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 550px;
+  width: 610px;
   height: auto;
-  border-radius: 20px;
   object-fit: contain;
   pointer-events: none;
 }

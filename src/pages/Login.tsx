@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { PlainLayout } from "../components/UserLayout";
 import { login } from "../api/auth";
 import { storeAuthToken } from "../api/client";
+import loginTrack from "../assets/login-track.svg";
 import "./Login.css";
 
 export default function Login() {
@@ -48,34 +49,20 @@ export default function Login() {
   return (
     <PlainLayout>
       <main className="auth-page login-page">
-        <section className="login-welcome">
+        <section className="login-welcome login-welcome--track">
           <div className="login-welcome-content">
             <span className="login-season-badge">2026 회차</span>
             <h1>
-              책으로 함께
+              책과 함께
               <br />
               달려요
             </h1>
-            <p>
-              아이디로 로그인하고, 처음이라면 가입한 뒤 바로 이어서 참가 신청까지 할 수 있어요.
-            </p>
             <Link className="login-rules-button" to="/rules">
               대회 요강 보기
             </Link>
           </div>
 
-          <div className="login-marathon-art" aria-hidden="true">
-            <div className="login-track login-track-outer" />
-            <div className="login-track login-track-inner" />
-            <div className="login-track-line" />
-            <span className="login-runner-dot" />
-            <div className="login-book-stack">
-              <span className="login-book login-book-one" />
-              <span className="login-book login-book-two" />
-              <span className="login-book login-book-three" />
-              <span className="login-book login-book-four" />
-            </div>
-          </div>
+          <img className="login-track-art" src={loginTrack} alt="" aria-hidden="true" />
         </section>
 
         <div className="login-right-column">
