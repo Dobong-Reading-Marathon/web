@@ -15,7 +15,7 @@ import AnnouncementBanner from "../components/AnnouncementBanner";
 import Icon from "../components/Icon";
 import type { IconName } from "../components/Icon";
 import Tower from "../components/Tower";
-import homeMarathonImage from "../assets/home-reading-marathon.png";
+import homeMarathonImage from "../assets/home-reading-marathon.webp";
 import UserLayout from "../components/UserLayout";
 import "./home.css";
 

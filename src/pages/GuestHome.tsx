@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import Icon from "../components/Icon";
-import homeMarathonImage from "../assets/home-reading-marathon.png";
+import homeMarathonImage from "../assets/home-reading-marathon.webp";
 import AnnouncementBanner from "../components/AnnouncementBanner";
 import { PlainLayout } from "../components/UserLayout";
 import "./GuestHome.css";
