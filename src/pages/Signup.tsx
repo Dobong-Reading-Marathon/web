@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { PlainLayout } from "../components/UserLayout";
 import { useNavigate } from "react-router-dom";
 import { AuthApiError, getConsentForm, signup, type ConsentForm } from "../api/auth";
-import { getPrivacyPolicy, type PrivacyPolicy } from "../api/privacyPolicy";
+import { getPrivacyPolicy, getPrivacyPolicyVersions, type PolicyBlock, type PrivacyPolicy, type PrivacyPolicyVersion } from "../api/privacyPolicy";
 import { storeAuthToken } from "../api/client";
 import "./Signup.css";
 
@@ -13,6 +14,19 @@ function normalizePhone(value: string) {
 
 const SPECIAL_CHARACTERS = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
 
+function SignupPolicyBlocks({ blocks, versions }: { blocks: PolicyBlock[]; versions: PrivacyPolicyVersion[] }) {
+  return <div className="signup-policy-document">{blocks.map((block, index) => {
+    if (block.type === "paragraph") return <p key={index}>{block.marker && <strong>{block.marker} </strong>}{block.text}</p>;
+    if (block.type === "item") return <div className="signup-policy-item" key={index}>{block.marker && <strong>{block.marker}</strong>}<p>{block.text}</p></div>;
+    if (block.type === "note") return <aside key={index}>{block.text}</aside>;
+    if (block.type === "article") return <h3 key={index}>{block.title}</h3>;
+    if (block.type === "table") return <div className="signup-policy-table-wrap" key={index}><table><thead><tr>{block.columns.map((column, columnIndex) => <th key={columnIndex}>{column}</th>)}</tr></thead><tbody>{block.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table></div>;
+    if (block.type === "labels") return <section key={index}>{block.title && <h3>{block.title}</h3>}<ul>{block.items.map((item) => <li key={`${item.icon}-${item.text}`}>{item.text}</li>)}</ul></section>;
+    if (block.type === "previousVersions") return <section key={index}><h3>{block.title || "이전 개인정보 처리방침"}</h3>{versions.length ? <ul>{versions.map((version) => <li key={version.version}>버전 {version.version} · 시행일 {version.effectiveFrom}{version.current ? " · 현재" : ""}</li>)}</ul> : <p>이전 처리방침 목록이 없어요.</p>}</section>;
+    return null;
+  })}</div>;
+}
+
 function getSignupErrors(values: {
   loginId: string;
   phone: string;
@@ -21,6 +35,7 @@ function getSignupErrors(values: {
   passwordConfirm: string;
   loanMemberNo: string;
   privacyAgreed: boolean;
+  policyAgreed: boolean;
   adultConfirmed: boolean;
 }) {
   const errors: Record<string, string> = {};
@@ -74,6 +89,10 @@ function getSignupErrors(values: {
     errors.privacyAgreed = "개인정보 수집·이용에 동의해 주세요.";
   }
 
+  if (!values.policyAgreed) {
+    errors.policyAgreed = "개인정보 처리방침을 확인하고 동의해 주세요.";
+  }
+
   if (!values.adultConfirmed) {
     errors.adultConfirmed = "만 19세 이상 확인에 동의해 주세요.";
   }
@@ -90,16 +109,20 @@ export default function Signup() {
   const [loanMemberNo, setLoanMemberNo] = useState("");
   const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [privacyAgreed, setPrivacyAgreed] = useState(false);
+  const [policyAgreed, setPolicyAgreed] = useState(false);
   const [reminderAgreed, setReminderAgreed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [consentForm, setConsentForm] = useState<ConsentForm | null>(null);
   const [consentFormError, setConsentFormError] = useState("");
   const [privacyPolicy, setPrivacyPolicy] = useState<PrivacyPolicy | null>(null);
+  const [privacyPolicyVersions, setPrivacyPolicyVersions] = useState<PrivacyPolicyVersion[]>([]);
   const [privacyPolicyError, setPrivacyPolicyError] = useState("");
   const [privacyPolicyRetry, setPrivacyPolicyRetry] = useState(0);
+  const [agreementDialog, setAgreementDialog] = useState<"consent" | "policy" | "all" | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const allAgreed = adultConfirmed && privacyAgreed && policyAgreed;
 
   const loadConsentForm = useCallback(async (signal?: AbortSignal) => {
     setConsentForm(null);
@@ -132,8 +155,20 @@ export default function Signup() {
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setPrivacyPolicyError(error instanceof Error ? error.message : "개인정보 처리방침을 불러오지 못했어요.");
       });
+    getPrivacyPolicyVersions(controller.signal)
+      .then((versions) => { if (!controller.signal.aborted) setPrivacyPolicyVersions(versions); })
+      .catch(() => { if (!controller.signal.aborted) setPrivacyPolicyVersions([]); });
     return () => controller.abort();
   }, [privacyPolicyRetry]);
+
+  useEffect(() => {
+    if (!agreementDialog) return;
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setAgreementDialog(null);
+    }
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [agreementDialog]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -151,6 +186,7 @@ export default function Signup() {
       passwordConfirm,
       loanMemberNo,
       privacyAgreed,
+      policyAgreed,
       adultConfirmed,
     });
 
@@ -182,6 +218,7 @@ export default function Signup() {
           return;
         } else if (error.code === "PRIVACY_POLICY_OUTDATED" || error.code === "CONSENT_FORM_OUTDATED") {
           setPrivacyAgreed(false);
+          setPolicyAgreed(false);
           setErrors((current) => ({ ...current, privacyAgreed: "변경된 처리방침을 확인하고 다시 동의해 주세요." }));
           await loadConsentForm();
           setPrivacyPolicyRetry((value) => value + 1);
@@ -345,68 +382,79 @@ export default function Signup() {
                 )}
               </label>
 
-              <label className="signup-consent-row">
-                <input
-                  type="checkbox"
-                  checked={adultConfirmed}
-                  onChange={(event) => {
-                    setAdultConfirmed(event.target.checked);
-                    setErrors((current) => ({ ...current, adultConfirmed: "" }));
-                    setMessage("");
-                  }}
-                  aria-invalid={Boolean(errors.adultConfirmed)}
-                />
-                <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
-                <span className="signup-consent-copy">
-                  <span><strong>만 19세 이상입니다</strong><em>필수</em></span>
-                  <small>청소년(중·고등학생)은 청소년실 [청소년 독서 인증제]에 참여할 수 있어요.</small>
-                </span>
-              </label>
-              {errors.adultConfirmed && <small className="signup-error">{errors.adultConfirmed}</small>}
+              <section className="signup-agreement-panel" aria-labelledby="signup-agreement-title">
+                <div className="signup-agreement-heading">
+                  <h3 id="signup-agreement-title">약관 동의</h3>
+                  <span>필수 항목에 동의해야 가입할 수 있어요.</span>
+                </div>
 
-              <label className="signup-consent-row">
-                <input
-                  type="checkbox"
-                  checked={privacyAgreed}
-                  onChange={(event) => {
-                    setPrivacyAgreed(event.target.checked);
-                    setErrors((current) => ({ ...current, privacyAgreed: "" }));
-                    setMessage("");
-                  }}
-                />
-                <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
-                <span className="signup-consent-copy">
-                  <span>
-                    <strong>개인정보 수집·이용에 동의해요</strong>
-                    <em>필수</em>
+                <label className="signup-consent-row signup-all-agree">
+                  <input
+                    type="checkbox"
+                    checked={allAgreed}
+                    onChange={(event) => {
+                      if (event.target.checked) {
+                        setAgreementDialog("all");
+                      } else {
+                        setAdultConfirmed(false);
+                        setPrivacyAgreed(false);
+                        setPolicyAgreed(false);
+                      }
+                      setErrors((current) => ({ ...current, adultConfirmed: "", privacyAgreed: "", policyAgreed: "" }));
+                      setMessage("");
+                    }}
+                  />
+                  <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
+                  <span className="signup-consent-copy">
+                    <span><strong>필수 항목에 모두 동의합니다</strong></span>
+                    <small>필수 약관과 만 19세 이상 확인에 동의해요.</small>
                   </span>
-                  <small>
-                    개인정보 수집·이용 동의문을 확인해 주세요.
-                  </small>
-                </span>
-              </label>
+                </label>
 
-              {errors.privacyAgreed && (
-                <small className="signup-error">{errors.privacyAgreed}</small>
-              )}
+                <div className="signup-agreement-list">
+                  <div className="signup-agreement-item">
+                    <label className="signup-consent-row">
+                      <input type="checkbox" checked={adultConfirmed} onChange={(event) => { setAdultConfirmed(event.target.checked); setErrors((current) => ({ ...current, adultConfirmed: "" })); setMessage(""); }} aria-invalid={Boolean(errors.adultConfirmed)} />
+                      <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
+                      <span className="signup-consent-copy"><span><strong>만 19세 이상입니다</strong><em>필수</em></span><small>청소년(중·고등학생)은 청소년실 [청소년 독서 인증제]에 참여할 수 있어요.</small></span>
+                    </label>
+                    {errors.adultConfirmed && <small className="signup-error">{errors.adultConfirmed}</small>}
+                  </div>
 
-              <label className="signup-consent-row">
-                <input
-                  type="checkbox"
-                  checked={reminderAgreed}
-                  onChange={(event) => setReminderAgreed(event.target.checked)}
-                />
-                <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
-                <span className="signup-consent-copy">
-                  <span>
-                    <strong>독서 독려 알림을 받을게요</strong>
-                    <em className="optional">선택</em>
-                  </span>
-                  <small>
-                    마지막 기록 후 10일이 지나면 참여를 권하는 알림을 보내요.
-                  </small>
-                </span>
-              </label>
+                  <div className="signup-agreement-item">
+                    <div className="signup-agreement-item-heading">
+                      <label className="signup-consent-row">
+                        <input type="checkbox" checked={privacyAgreed} onChange={(event) => { if (event.target.checked) setAgreementDialog("consent"); else setPrivacyAgreed(false); setErrors((current) => ({ ...current, privacyAgreed: "" })); setMessage(""); }} aria-invalid={Boolean(errors.privacyAgreed)} />
+                        <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
+                        <span className="signup-consent-copy"><span><strong>개인정보 수집·이용 동의</strong><em>필수</em></span></span>
+                      </label>
+                      <button className="signup-agreement-detail-button" type="button" onClick={() => setAgreementDialog("consent")}>자세히 보기</button>
+                    </div>
+                    {errors.privacyAgreed && <small className="signup-error">{errors.privacyAgreed}</small>}
+                  </div>
+
+                  <div className="signup-agreement-item">
+                    <div className="signup-agreement-item-heading">
+                      <label className="signup-consent-row">
+                        <input type="checkbox" checked={policyAgreed} onChange={(event) => { if (event.target.checked) setAgreementDialog("policy"); else setPolicyAgreed(false); setErrors((current) => ({ ...current, policyAgreed: "" })); setMessage(""); }} aria-invalid={Boolean(errors.policyAgreed)} />
+                        <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
+                        <span className="signup-consent-copy"><span><strong>개인정보 처리방침 확인</strong><em>필수</em></span></span>
+                      </label>
+                      <button className="signup-agreement-detail-button" type="button" onClick={() => setAgreementDialog("policy")}>자세히 보기</button>
+                    </div>
+                    {errors.policyAgreed && <small className="signup-error">{errors.policyAgreed}</small>}
+                    {privacyPolicyError && <small className="signup-error">{privacyPolicyError}</small>}
+                  </div>
+
+                  <div className="signup-agreement-item">
+                    <label className="signup-consent-row">
+                      <input type="checkbox" checked={reminderAgreed} onChange={(event) => setReminderAgreed(event.target.checked)} />
+                      <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
+                      <span className="signup-consent-copy"><span><strong>독서 독려 알림 동의</strong><em className="optional">선택</em></span><small>마지막 기록 후 10일이 지나면 참여를 권하는 알림을 보내요.</small></span>
+                    </label>
+                  </div>
+                </div>
+              </section>
 
               {message && (
                 <p className="signup-message" role="status">
@@ -428,45 +476,45 @@ export default function Signup() {
             </form>
           </section>
 
-          <div className="signup-privacy-stack">
-          <aside className="auth-panel privacy-panel">
-            <h2>개인정보 수집·이용 동의문</h2>
-            <p className="privacy-intro">
-              {consentForm
-                ? `시행일 ${consentForm.effectiveFrom} · 버전 ${consentForm.version}. 내용을 확인하고 동의해 주세요.`
-                : consentFormError || "개인정보 수집·이용 동의문을 불러오는 중이에요."}
-            </p>
-
-            {consentForm?.sections.map((section, index) => (
-              <section className="privacy-section" key={section.title}>
-                <h3>{index + 1}. {section.title}</h3>
-                <p>{section.body}</p>
-              </section>
-            ))}
-
-            {consentFormError && <button className="signup-home-button" type="button" onClick={() => void loadConsentForm()}>다시 불러오기</button>}
-
-            <Link className="signup-home-button" to="/">
-              홈으로 돌아가기
-            </Link>
-          </aside>
-          <section className="auth-panel signup-policy-panel" aria-labelledby="signup-policy-heading">
-            <h2 id="signup-policy-heading">개인정보 처리방침</h2>
-            {privacyPolicy && <p className="privacy-intro">시행일 {privacyPolicy.effectiveFrom} · 버전 {privacyPolicy.version}{!privacyPolicy.inEffect && " · 시행 예정"}</p>}
-            {privacyPolicyError && <div className="signup-policy-error" role="alert"><p>{privacyPolicyError}</p><button type="button" onClick={() => setPrivacyPolicyRetry((value) => value + 1)}>다시 불러오기</button></div>}
-            {privacyPolicy && <>
-              <p className="signup-policy-summary-title">주요 내용 요약</p>
-              <ul className="signup-policy-summary">
-                <li>회원 관리와 도서관 서비스 제공을 위해 개인정보를 이용해요.</li>
-                <li>이름, 연락처, 아이디 등 가입 정보와 참가·도서·독서기록을 수집해요.</li>
-                <li>개인정보는 회원 탈퇴 시까지 보유해요.</li>
-              </ul>
-              <p className="signup-policy-summary-note">수집 항목과 권리, 처리 방법은 전문에서 확인해 주세요.</p>
-              <Link className="signup-policy-full-link" to="/privacy-policy">개인정보 처리방침 전문 보기</Link>
-            </>}
-          </section>
-          </div>
+          <Link className="signup-home-button" to="/">홈으로 돌아가기</Link>
         </div>
+        {agreementDialog && createPortal(<div className="signup-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAgreementDialog(null); }}>
+          <section className="signup-agreement-dialog" role="dialog" aria-modal="true" aria-labelledby="signup-dialog-title">
+            <header className="signup-agreement-dialog-header">
+              <h2 id="signup-dialog-title">{agreementDialog === "all" ? "필수 항목 동의" : agreementDialog === "consent" ? "개인정보 수집·이용 동의문" : "개인정보 처리방침"}</h2>
+              <button type="button" aria-label="창 닫기" onClick={() => setAgreementDialog(null)}>×</button>
+            </header>
+            <div className="signup-agreement-dialog-body">
+              {agreementDialog === "all" && <p className="signup-dialog-all-note">아래 필수 약관과 만 19세 이상 확인에 동의해요. 독서 독려 알림은 선택 항목이라 따로 선택할 수 있어요.</p>}
+              {(agreementDialog === "consent" || agreementDialog === "all") && <section className="signup-dialog-document">
+                <h3>개인정보 수집·이용 동의문</h3>
+                <p className="signup-agreement-meta">{consentForm ? `시행일 ${consentForm.effectiveFrom} · 버전 ${consentForm.version}` : consentFormError || "동의문을 불러오는 중이에요."}</p>
+                {consentForm?.sections.map((section) => <section className="privacy-section" key={section.title}><h4>{section.title}</h4><p>{section.body}</p></section>)}
+                {consentFormError && <button className="signup-agreement-detail-button" type="button" onClick={() => void loadConsentForm()}>다시 불러오기</button>}
+              </section>}
+              {(agreementDialog === "policy" || agreementDialog === "all") && <section className="signup-dialog-document">
+                <h3>개인정보 처리방침</h3>
+                {privacyPolicy && <p className="signup-agreement-meta">시행일 {privacyPolicy.effectiveFrom} · 버전 {privacyPolicy.version}{!privacyPolicy.inEffect && " · 시행 예정"}</p>}
+                {privacyPolicyError && <div className="signup-policy-error" role="alert"><p>{privacyPolicyError}</p><button type="button" onClick={() => setPrivacyPolicyRetry((value) => value + 1)}>다시 불러오기</button></div>}
+                {privacyPolicy && <SignupPolicyBlocks blocks={privacyPolicy.blocks} versions={privacyPolicyVersions} />}
+              </section>}
+            </div>
+            <footer className="signup-agreement-dialog-footer">
+              <button className="signup-dialog-cancel" type="button" onClick={() => setAgreementDialog(null)}>닫기</button>
+              <button className="signup-dialog-agree" type="button" disabled={((agreementDialog === "consent" || agreementDialog === "all") && !consentForm) || ((agreementDialog === "policy" || agreementDialog === "all") && !privacyPolicy)} onClick={() => {
+                if (agreementDialog === "consent") setPrivacyAgreed(true);
+                else if (agreementDialog === "policy") setPolicyAgreed(true);
+                else {
+                  setAdultConfirmed(true);
+                  setPrivacyAgreed(true);
+                  setPolicyAgreed(true);
+                }
+                setErrors((current) => ({ ...current, adultConfirmed: "", privacyAgreed: "", policyAgreed: "" }));
+                setAgreementDialog(null);
+              }}>{agreementDialog === "all" ? "필수 항목에 동의" : "동의하고 체크"}</button>
+            </footer>
+          </section>
+        </div>, document.body)}
       </main>
     </PlainLayout>
   );
