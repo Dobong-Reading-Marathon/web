@@ -22,7 +22,8 @@ function SignupPolicyBlocks({ blocks, versions }: { blocks: PolicyBlock[]; versi
     if (block.type === "article") return <h3 key={index}>{block.title}</h3>;
     if (block.type === "table") return <div className="signup-policy-table-wrap" key={index}><table><thead><tr>{block.columns.map((column, columnIndex) => <th key={columnIndex}>{column}</th>)}</tr></thead><tbody>{block.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table></div>;
     if (block.type === "labels") return <section key={index}>{block.title && <h3>{block.title}</h3>}<ul>{block.items.map((item) => <li key={`${item.icon}-${item.text}`}>{item.text}</li>)}</ul></section>;
-    return <section key={index}><h3>{block.title || "이전 개인정보 처리방침"}</h3>{versions.length ? <ul>{versions.map((version) => <li key={version.version}>버전 {version.version} · 시행일 {version.effectiveFrom}{version.current ? " · 현재" : ""}</li>)}</ul> : <p>이전 처리방침 목록이 없어요.</p>}</section>;
+    if (block.type === "previousVersions") return <section key={index}><h3>{block.title || "이전 개인정보 처리방침"}</h3>{versions.length ? <ul>{versions.map((version) => <li key={version.version}>버전 {version.version} · 시행일 {version.effectiveFrom}{version.current ? " · 현재" : ""}</li>)}</ul> : <p>이전 처리방침 목록이 없어요.</p>}</section>;
+    return null;
   })}</div>;
 }
 
