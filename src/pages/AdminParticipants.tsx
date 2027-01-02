@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { approveAdminCompletion, exportAdminParticipants, getAdminCurrentRound, getAdminEnrollmentDetail, getAdminParticipants, saveAdminVerifiedLoanCount, type AdminCompletionStatus, type AdminEnrollmentDetail, type AdminParticipantPage, type ProgressMeasure } from "../api/admin";
+import { approveAdminCompletion, exportAdminParticipants, getAdminCurrentRound, getAdminEnrollmentDetail, getAdminParticipants, saveAdminVerifiedLoanCount, saveAdminVerifiedPages, type AdminCompletionStatus, type AdminEnrollmentDetail, type AdminParticipantPage, type ProgressMeasure } from "../api/admin";
 import type { CurrentRound } from "../api/currentRound";
 import Chip, { type ChipKind } from "../components/Chip";
 import Icon from "../components/Icon";
@@ -61,6 +61,8 @@ export default function AdminParticipants() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [loanInput, setLoanInput] = useState("");
   const [loanSaving, setLoanSaving] = useState(false);
+  const [pagesInput, setPagesInput] = useState("");
+  const [pagesSaving, setPagesSaving] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,7 +92,7 @@ export default function AdminParticipants() {
     const controller = new AbortController();
     setDetailLoading(true); setDetailError("");
     getAdminEnrollmentDetail(selectedId, controller.signal)
-      .then((data) => { if (!controller.signal.aborted) { setDetail(data); setLoanInput(data.loan.verifiedCount === null ? "" : String(data.loan.verifiedCount)); } })
+      .then((data) => { if (!controller.signal.aborted) { setDetail(data); setLoanInput(data.loan.verifiedCount === null ? "" : String(data.loan.verifiedCount)); setPagesInput(data.pages.verifiedPages === null ? "" : String(data.pages.verifiedPages)); } })
       .catch((cause: unknown) => { if (!controller.signal.aborted) setDetailError(cause instanceof Error ? cause.message : "참가자 상세를 불러오지 못했습니다."); })
       .finally(() => { if (!controller.signal.aborted) setDetailLoading(false); });
     return () => controller.abort();
@@ -165,6 +167,24 @@ export default function AdminParticipants() {
     finally { setLoanSaving(false); }
   }
 
+  async function handlePagesSave(clear = false) {
+    if (!detail) return;
+    let verifiedPages: number | null = null;
+    if (!clear) {
+      verifiedPages = Number(pagesInput);
+      if (!pagesInput.trim() || !Number.isInteger(verifiedPages) || verifiedPages < 0 || verifiedPages > 1000000) {
+        setActionMessage("쪽수는 0~1000000 사이의 정수로 입력해 주세요."); return;
+      }
+    }
+    setPagesSaving(true); setActionMessage("");
+    try {
+      const result = await saveAdminVerifiedPages(detail.enrollmentId, verifiedPages);
+      setActionMessage(clear ? "확인한 쪽수를 지웠습니다." : `쪽수를 저장했습니다 · ${statusInfo(result.status).label}`);
+      setRefreshKey((value) => value + 1);
+    } catch (cause) { setActionMessage(cause instanceof Error ? cause.message : "쪽수를 저장하지 못했습니다."); }
+    finally { setPagesSaving(false); }
+  }
+
   return <AdminLayout active="participants"><div className="admin-participants-page">
     <section className="admin-participants-hero"><div><h1>참가자 관리</h1><p>{round ? `${round.year} 회차 참가자 ${number(pageData?.totalElements ?? 0)}명` : "참가자 목록을 불러오고 있어요."}</p></div><div className="admin-participants-hero-actions"><button type="button" className="admin-participant-button green" disabled={!pageData?.content.length} onClick={() => void handleXlsxExport()}><Icon n="download" s={16} /> 명단 다운로드 (XLSX)</button><button type="button" className="admin-participant-button dark" aria-expanded={offlineOpen} aria-controls="offline-register" disabled={!round || offlineOpen} onClick={() => setOfflineOpen(true)}><Icon n="plus" s={16} /> 오프라인 접수자 등록</button></div></section>
     {offlineOpen && round && <AdminOfflineRegister round={round} onClose={() => setOfflineOpen(false)} onRegistered={() => setRefreshKey((value) => value + 1)} />}
@@ -183,6 +203,7 @@ export default function AdminParticipants() {
       {detailError && <p className="admin-inline-error" role="alert">{detailError}</p>}
       {detail && <><p className="admin-detail-summary">{detail.course.name} · 대출 {number(detail.progress.books.current)}/{number(detail.progress.books.target)}권 · 서평 {number(detail.progress.reviews.current)}/{number(detail.progress.reviews.target)}편 · {number(detail.progress.pages.current)}/{number(detail.progress.pages.target)}쪽</p>
         <div className="admin-detail-grid">
+          <div className="admin-verified-boxes">
           <section className="admin-loan-box" aria-label="대출 권수">
             <dl>
               <div><dt>예상 대출 권수</dt><dd>{number(detail.loan.expected)}권</dd></div>
@@ -195,6 +216,18 @@ export default function AdminParticipants() {
               {detail.loan.verifiedCount !== null && <button type="button" className="admin-participant-button outline" disabled={loanSaving} onClick={() => void handleLoanSave(true)}>지우기</button>}
             </form>}
           </section>
+          <section className="admin-loan-box" aria-label="쪽수">
+            <dl>
+              <div><dt>기록한 쪽수</dt><dd>{number(detail.pages.expected)}쪽</dd></div>
+              <div><dt>실제 쪽수</dt><dd>{detail.pages.verifiedPages === null ? "확인 전" : <b>{number(detail.pages.judged)}쪽</b>}</dd>{detail.pages.verifiedPages !== null && detail.pages.pagesAddedSinceVerified !== 0 && <small>확인 {number(detail.pages.verifiedPages)}쪽 {detail.pages.pagesAddedSinceVerified > 0 ? "+" : "−"} 이후 기록 {number(Math.abs(detail.pages.pagesAddedSinceVerified))}쪽</small>}</div>
+            </dl>
+            {detail.status !== "COMPLETED" && <form className="admin-loan-form" onSubmit={(event) => { event.preventDefault(); void handlePagesSave(); }}>
+              <label><span className="sr-only">확인한 쪽수</span><input type="number" inputMode="numeric" min={0} max={1000000} value={pagesInput} placeholder="확인한 쪽수" onChange={(event) => setPagesInput(event.target.value)} /></label>
+              <button type="submit" className="admin-participant-button dark" disabled={pagesSaving}>저장</button>
+              {detail.pages.verifiedPages !== null && <button type="button" className="admin-participant-button outline" disabled={pagesSaving} onClick={() => void handlePagesSave(true)}>지우기</button>}
+            </form>}
+          </section>
+          </div>
           <div className="admin-detail-books">{detail.books.slice(0, 3).map((book) => { const log = book.logs.at(-1); const badge = log ? logInfo(log.status) : { label: "기록 없음", chip: "line" as const }; const pages = book.logs.length ? `${Math.min(...book.logs.map((entry) => entry.startPage))}–${Math.max(...book.logs.map((entry) => entry.endPage))}쪽` : "읽은 기록 없음"; return <div className="admin-detail-book" key={book.enrollmentBookId}><div><b>[{book.title}]</b><span>{pages} · {book.libraryOwned ? "소장도서" : "소장 아님"}</span></div><Chip k={badge.chip}>{badge.label}</Chip></div>; })}{detail.books.length === 0 && <p className="admin-empty-row">등록된 도서가 없습니다.</p>}</div>
           <div className="admin-detail-actions">
             <Link to={`/admin/participants/${detail.enrollmentId}/records`} className="admin-participant-button outline full">전체 독서기록 보기 · {number(detail.books.reduce((total, book) => total + book.logs.length, 0))}건</Link>
