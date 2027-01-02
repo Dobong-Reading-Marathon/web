@@ -203,7 +203,6 @@ export default function Signup() {
         adultConfirmed: true,
         reminderAgreed,
         consentFormVersion: consentForm.version,
-        privacyPolicyVersion: privacyPolicy.version,
       });
       storeAuthToken(session.token, true);
       navigate("/join");
