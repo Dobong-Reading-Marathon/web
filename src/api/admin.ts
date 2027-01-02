@@ -77,6 +77,15 @@ export interface AdminLoanInfo {
   booksAddedSinceVerified: number;
   judged: number;
 }
+/** 누적 쪽수. 판정 값 = 확인값 + (지금 기록한 쪽수 - 확인 당시 기록한 쪽수). 확인 전에는 기록한 쪽수 */
+export interface AdminPagesInfo {
+  expected: number;
+  verifiedPages: number | null;
+  verifiedExpected: number | null;
+  verifiedAt: string | null;
+  pagesAddedSinceVerified: number;
+  judged: number;
+}
 export interface AdminEnrollmentDetail {
   enrollmentId: number;
   round: { id: number; year: number; roundNo: number };
@@ -87,6 +96,7 @@ export interface AdminEnrollmentDetail {
   approvedAt: string | null;
   verifiedLoanCount: number | null;
   loan: AdminLoanInfo;
+  pages: AdminPagesInfo;
   approvalNote: string | null;
   enrolledAt: string;
   progress: AdminProgress;
@@ -308,4 +318,15 @@ export const updateAdminCourse = (courseId: number, request: CourseRequest & { s
 export async function deleteAdminCourse(courseId: number): Promise<void> {
   const response = await apiFetch(`/api/admin/courses/${courseId}`, { method: "DELETE" });
   if (!response.ok) throw await readAdminError(response);
+}
+
+export interface VerifiedPagesResult {
+  enrollmentId: number;
+  status: AdminCompletionStatus;
+  pages: AdminPagesInfo;
+}
+
+/** 확인한 누적 쪽수 저장·수정. null이면 저장한 값을 지운다. 완주 승인 전에만 바꿀 수 있다 */
+export function saveAdminVerifiedPages(enrollmentId: number, verifiedPages: number | null): Promise<VerifiedPagesResult> {
+  return sendJson("PUT", `/api/admin/enrollments/${enrollmentId}/verified-pages`, { verifiedPages });
 }
