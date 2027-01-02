@@ -6,6 +6,14 @@ export interface CurrentEnrollment {
   year: number;
   roundNo: number;
   status: string;
+  family?: {
+    role: "LEADER" | "MEMBER";
+    leaderName: string | null;
+    memberNames: string[];
+    size: number;
+    maxSize: number;
+    leaderMissing: boolean;
+  } | null;
   course: {
     id: number;
     name: string;
@@ -54,11 +62,31 @@ export async function getCurrentEnrollment(signal?: AbortSignal): Promise<Curren
   return response.json() as Promise<CurrentEnrollment>;
 }
 
-export async function applyForEnrollment(courseId: number): Promise<CurrentEnrollment> {
+export async function applyForEnrollment(courseId: number, family?: Omit<CourseChangeInput, "courseId">): Promise<CurrentEnrollment> {
   const response = await apiFetch("/api/enrollments", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ courseId }),
+    body: JSON.stringify({ courseId, ...family }),
+  });
+  if (!response.ok) throw await readApiError(response);
+  return response.json() as Promise<CurrentEnrollment>;
+}
+
+export interface CourseChangeInput {
+  courseId: number;
+  familyRole?: "LEADER" | "MEMBER";
+  familyLeaderLoginId?: string;
+  familyLeaderName?: string;
+}
+
+export async function changeEnrollmentCourse(
+  enrollmentId: number,
+  input: CourseChangeInput,
+): Promise<CurrentEnrollment> {
+  const response = await apiFetch(`/api/enrollments/${enrollmentId}/course`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
   });
   if (!response.ok) throw await readApiError(response);
   return response.json() as Promise<CurrentEnrollment>;

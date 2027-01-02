@@ -1,0 +1,36 @@
+.course-change-family {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 20px 0;
+  padding: 24px;
+  border: 1px solid #cbd8cf;
+  border-radius: 20px;
+  background: #f7faf7;
+}
+
+.course-change-family > h3,
+.course-change-family > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.course-change-family .text-input:focus {
+  outline: 2px solid #2f7d5f;
+  outline-offset: 2px;
+}
+
+.course-change-family .text-input::placeholder {
+  color: #748178;
+}
+
+.course-change-family.join-family-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 600px) {
+  .course-change-family {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px;
+  }
+}

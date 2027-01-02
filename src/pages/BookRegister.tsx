@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import type { IScannerControls } from "@zxing/browser";
 import UserLayout from "../components/UserLayout";
 import Cover from "../components/Cover";
+import RegistrationScanner from "../components/RegistrationScanner";
 import { COVER_FALLBACK_CHAR } from "../constants/cover";
 import {
   BookApiError,
@@ -27,6 +28,9 @@ type Book = {
   coverUrl: string | null;
   sourceLink: string | null;
 };
+
+// 휴대폰·태블릿처럼 손으로 누르는 기기에서만 등록번호 스캔 버튼을 보여 준다
+const canScanRegistrationNo = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
 function normalizeBookText(value: string) {
   return value.normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
@@ -75,6 +79,9 @@ export default function BookRegister() {
   const [author, setAuthor] = useState("");
   const [pages, setPages] = useState("");
   const [registrationNo, setRegistrationNo] = useState("");
+  // 스캔으로 넣은 번호. 손으로 고치면 달라져서 직접 입력으로 저장된다
+  const [scannedNo, setScannedNo] = useState("");
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [isbn, setIsbn] = useState("");
   const [showIsbnInput, setShowIsbnInput] = useState(false);
   const [message, setMessage] = useState("");
@@ -164,9 +171,12 @@ export default function BookRegister() {
     setPages("");
     setIsbn("");
     setRegistrationNo("");
-  }
+    setScannedNo("");
+    setScannerOpen(false);
+      }
 
   function startCamera() {
+    setScannerOpen(false);
     setIsbnMode(false);
     setShowIsbnInput(false);
     clearResult();
@@ -274,6 +284,9 @@ export default function BookRegister() {
     setIsbn(book.isbn);
 
     setRegistrationNo("");
+        
+    setScannedNo("");
+    setScannerOpen(false);
 
     clearResult();
   }
@@ -410,6 +423,7 @@ export default function BookRegister() {
         coverUrl: selectedBook?.coverUrl ?? null,
         libraryOwned: Boolean(registrationNo.trim()),
         registrationNo: registrationNo.trim(),
+        registrationInputType: scannedNo && registrationNo.trim() === scannedNo ? "PHOTO" : "MANUAL",
       });
 
       if (navigateToRecord) {
@@ -429,6 +443,18 @@ export default function BookRegister() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function toggleScanner() {
+    if (cameraOpen) stopCamera();
+    setScannerOpen((open) => !open);
+  }
+
+  function handleScan(value: string) {
+    setRegistrationNo(value);
+    setScannedNo(value);
+    setScannerOpen(false);
+    if (isRegistered) clearResult();
   }
 
   function handleRegister(event: FormEvent<HTMLFormElement>) {
@@ -716,6 +742,13 @@ export default function BookRegister() {
                   required
                 />
               </label>
+
+              {canScanRegistrationNo && !scannerOpen && (
+                <button type="button" className="register-button button-outline" onClick={toggleScanner}>
+                  {scannedNo ? "바코드 다시 스캔" : "바코드 스캔으로 입력"}
+                </button>
+              )}
+              {scannerOpen && <RegistrationScanner onScan={handleScan} onClose={toggleScanner} />}
 
               <p className="register-helper-text">
                 도서 등록번호를 입력하면 도봉도서관 소장도서로 등록돼요.

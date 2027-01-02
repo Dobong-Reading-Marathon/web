@@ -5,13 +5,30 @@ export interface AdminSubmission {
   id: number;
   participantName: string;
   bookTitle: string;
-  review?: string | null;
-  reviewLength?: number;
+  review: string | null;
+  reviewLength: number;
   startPage: number;
   endPage: number;
   readDate: string;
   status: SubmissionStatus;
   submittedAt: string | null;
+}
+export interface AdminSubmissionDetail {
+  id: number;
+  enrollmentId: number;
+  participantName: string;
+  bookTitle: string;
+  author: string | null;
+  startPage: number;
+  endPage: number;
+  readDate: string;
+  status: SubmissionStatus;
+  quote: string | null;
+  review: string | null;
+  reviewLength: number;
+  librarianComment: string | null;
+  submittedAt: string | null;
+  reviewedAt: string | null;
 }
 export interface AdminSubmissionInbox {
   pendingCount: number;
@@ -32,6 +49,12 @@ export async function getAdminSubmissions(options: { status?: SubmissionStatus |
   const response = await apiFetch(`/api/admin/submissions${query}`, { signal: options.signal });
   if (!response.ok) throw await readError(response);
   return response.json() as Promise<AdminSubmissionInbox>;
+}
+
+export async function getAdminSubmissionDetail(id: number, signal?: AbortSignal): Promise<AdminSubmissionDetail> {
+  const response = await apiFetch(`/api/admin/submissions/${id}`, { signal });
+  if (!response.ok) throw await readError(response);
+  return response.json() as Promise<AdminSubmissionDetail>;
 }
 
 async function postAction(path: string, body?: unknown) {

@@ -74,6 +74,8 @@ export interface BookRegistrationRequest {
   publishYear?: number;
   libraryOwned: boolean;
   registrationNo: string;
+  // 등록번호를 넣은 방식 (PHOTO: 바코드 스캔, MANUAL: 직접 입력)
+  registrationInputType: "PHOTO" | "MANUAL";
   loanDate?: string;
   returnDate?: string;
   coverUrl?: string | null;

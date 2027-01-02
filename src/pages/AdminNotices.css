@@ -1,0 +1,26 @@
+/* 공지 관리와 FAQ 목록: 목록 모양은 여기, 나머지는 AdminInquiries.css를 함께 쓴다 */
+.admin-notice-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.admin-notice-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.admin-notice-list li { display: flex; align-items: center; gap: 16px; padding: 18px 12px; border-bottom: 1px solid #e0e8e3; }
+.admin-notice-list li:last-child { border-bottom: 0; }
+.admin-notice-summary { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 5px; color: #14231f; }
+.admin-notice-summary b { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.admin-notice-summary small { color: #66756d; font-size: 12px; }
+.admin-notice-actions { display: flex; flex: none; gap: 8px; }
+
+/* 수정·삭제 버튼 */
+.admin-notice-action { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; padding: 0 18px; border: 1px solid #b9d3c5; border-radius: 999px; background: #fff; color: #2a6f54; font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.admin-notice-action:hover { border-color: #2f7d5f; background: #e4f1e9; }
+.admin-notice-action.is-delete { border-color: #ecd0cb; color: #b0493d; }
+.admin-notice-action.is-delete:hover { border-color: #c9695d; background: #fdf1ef; }
+.admin-notice-action:focus-visible { outline: 2px solid #2f7d5f; outline-offset: 2px; }
+.admin-notice-action:disabled { opacity: .55; cursor: wait; }
+
+/* 제목 입력칸 */
+.admin-inquiry-form input[type="text"] { width: 100%; padding: 14px 16px; border: 1px solid #cad8d0; border-radius: 14px; background: #fff; color: #14231f; color-scheme: light; font: inherit; font-size: 15px; font-weight: 450; outline-color: #2f7d5f; }
+
+@media (max-width: 600px) {
+  .admin-notice-list li { flex-wrap: wrap; gap: 12px; padding: 16px 4px; }
+  .admin-notice-summary { flex-basis: 100%; }
+  .admin-notice-actions { margin-left: auto; }
+}

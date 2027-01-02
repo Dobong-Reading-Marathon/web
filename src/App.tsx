@@ -30,13 +30,19 @@ import AdminParticipants from "./pages/AdminParticipants.tsx";
 import AdminParticipantRecords from "./pages/AdminParticipantRecords.tsx";
 import AdminReviews from "./pages/AdminReviews.tsx";
 import AdminRounds from "./pages/AdminRounds.tsx";
+import AdminInquiries from "./pages/AdminInquiries.tsx";
+import AdminInquiryAnswer from "./pages/AdminInquiryAnswer.tsx";
+import AdminFaqs from "./pages/AdminFaqs.tsx";
+import AdminFaqForm from "./pages/AdminFaqForm.tsx";
+import AdminNotices from "./pages/AdminNotices.tsx";
+import AdminNoticeForm from "./pages/AdminNoticeForm.tsx";
 import AdminLogin from "./pages/AdminLogin.tsx";
 import RequireUser from "./components/RequireUser.tsx";
 import { AUTHENTICATION_REQUIRED_EVENT, clearAuthToken } from "./api/client";
 
 const USER_ONLY_PATHS = [
   "/library", "/calendar", "/join", "/course-change", "/certificate",
-  "/notifications", "/records", "/register", "/search",
+  "/notifications", "/records", "/register", "/search", "/faq", "/my-questions",
 ];
 
 function isPathWithin(pathname: string, basePath: string) {
@@ -86,6 +92,18 @@ function ReadingRecordEdit() {
   return <ReadingRecord key={id} editId={Number(id)} />;
 }
 
+// 공지를 바꿔 열 때 앞 공지의 입력이 남지 않도록 key로 화면을 새로 만듭니다.
+function AdminNoticeEdit() {
+  const { noticeId } = useParams();
+  return <AdminNoticeForm key={noticeId} editId={noticeId} />;
+}
+
+// FAQ를 바꿔 열 때 앞 FAQ의 입력이 남지 않도록 key로 화면을 새로 만듭니다.
+function AdminFaqEdit() {
+  const { faqId } = useParams();
+  return <AdminFaqForm key={faqId} editId={faqId} />;
+}
+
 export default function App() {
   return (
     <div className="app-shell app-shell--full">
@@ -98,7 +116,7 @@ export default function App() {
         <Route path="/library/books" element={<RequireUser><LibraryBooks /></RequireUser>} />
         <Route path="/calendar" element={<RequireUser><Calendar /></RequireUser>} />
         <Route path="/rules" element={<Rules />} />
-        <Route path="/faq" element={<Faq />} />
+        <Route path="/faq" element={<RequireUser><Faq /></RequireUser>} />
         <Route path="/my-questions" element={<RequireUser><MyFaqQuestions /></RequireUser>} />
         <Route path="/my-questions/new" element={<RequireUser><AddFaqQuestion /></RequireUser>} />
         <Route path="/join" element={<RequireUser><Join /></RequireUser>} />
@@ -123,6 +141,14 @@ export default function App() {
         <Route path="/admin/participants/:enrollmentId/records" element={<AdminParticipantRecords />} />
         <Route path="/admin/reviews" element={<AdminReviews />} />
         <Route path="/admin/rounds" element={<AdminRounds />} />
+        <Route path="/admin/inquiries" element={<AdminInquiries />} />
+        <Route path="/admin/inquiries/:inquiryId" element={<AdminInquiryAnswer />} />
+        <Route path="/admin/faqs" element={<AdminFaqs />} />
+        <Route path="/admin/faqs/new" element={<AdminFaqForm key="new" />} />
+        <Route path="/admin/faqs/:faqId/edit" element={<AdminFaqEdit />} />
+        <Route path="/admin/notices" element={<AdminNotices />} />
+        <Route path="/admin/notices/new" element={<AdminNoticeForm key="new" />} />
+        <Route path="/admin/notices/:noticeId/edit" element={<AdminNoticeEdit />} />
       </Routes>
     </div>
   );

@@ -83,12 +83,14 @@ export function formatDate(date: string): string {
 }
 
 export function formatCourseCriteria(course: Course): string {
+  const distance = formatCourseDistance(course);
   const pages = new Intl.NumberFormat("ko-KR").format(course.targetPages);
-  const distance = new Intl.NumberFormat("ko-KR", {
-    maximumFractionDigits: 3,
-  }).format(course.distanceKm);
+  const pageCriteria = course.targetPages > 0 ? `${pages}쪽` : "쪽수 제한 없음";
+  return `${distance} · ${pageCriteria} · ${course.targetBooks}권 · 서평 ${course.targetReviews}편`;
+}
 
-  return `${distance}km · ${pages}쪽 · ${course.targetBooks}권 · 서평 ${course.targetReviews}편`;
+export function formatCourseSelectionCriteria(course: Course): string {
+  return `${formatCourseDistance(course)} · ${course.targetBooks}권 · 서평 ${course.targetReviews}편`;
 }
 
 export function formatCourseName(course: Pick<Course, "name" | "family">): string {
