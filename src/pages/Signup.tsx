@@ -428,7 +428,7 @@ export default function Signup() {
                         <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
                         <span className="signup-consent-copy"><span><strong>개인정보 수집·이용 동의</strong><em>필수</em></span></span>
                       </label>
-                      <button className="signup-agreement-detail-button" type="button" onClick={() => setAgreementDialog("consent")}>내용 보기</button>
+                      <button className="signup-agreement-detail-button" type="button" onClick={() => setAgreementDialog("consent")}>자세히 보기</button>
                     </div>
                     {errors.privacyAgreed && <small className="signup-error">{errors.privacyAgreed}</small>}
                   </div>
@@ -440,7 +440,7 @@ export default function Signup() {
                         <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
                         <span className="signup-consent-copy"><span><strong>개인정보 처리방침 확인</strong><em>필수</em></span></span>
                       </label>
-                      <button className="signup-agreement-detail-button" type="button" onClick={() => setAgreementDialog("policy")}>내용 보기</button>
+                      <button className="signup-agreement-detail-button" type="button" onClick={() => setAgreementDialog("policy")}>자세히 보기</button>
                     </div>
                     {errors.policyAgreed && <small className="signup-error">{errors.policyAgreed}</small>}
                     {privacyPolicyError && <small className="signup-error">{privacyPolicyError}</small>}
