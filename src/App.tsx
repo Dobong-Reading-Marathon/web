@@ -33,6 +33,8 @@ import AdminRounds from "./pages/AdminRounds.tsx";
 import AdminInquiries from "./pages/AdminInquiries.tsx";
 import AdminInquiryAnswer from "./pages/AdminInquiryAnswer.tsx";
 import AdminFaqCreate from "./pages/AdminFaqCreate.tsx";
+import AdminNotices from "./pages/AdminNotices.tsx";
+import AdminNoticeForm from "./pages/AdminNoticeForm.tsx";
 import AdminLogin from "./pages/AdminLogin.tsx";
 import RequireUser from "./components/RequireUser.tsx";
 import { AUTHENTICATION_REQUIRED_EVENT, clearAuthToken } from "./api/client";
@@ -89,6 +91,12 @@ function ReadingRecordEdit() {
   return <ReadingRecord key={id} editId={Number(id)} />;
 }
 
+// 공지를 바꿔 열 때 앞 공지의 입력이 남지 않도록 key로 화면을 새로 만듭니다.
+function AdminNoticeEdit() {
+  const { noticeId } = useParams();
+  return <AdminNoticeForm key={noticeId} editId={noticeId} />;
+}
+
 export default function App() {
   return (
     <div className="app-shell app-shell--full">
@@ -129,6 +137,9 @@ export default function App() {
         <Route path="/admin/inquiries" element={<AdminInquiries />} />
         <Route path="/admin/inquiries/:inquiryId" element={<AdminInquiryAnswer />} />
         <Route path="/admin/faqs/new" element={<AdminFaqCreate />} />
+        <Route path="/admin/notices" element={<AdminNotices />} />
+        <Route path="/admin/notices/new" element={<AdminNoticeForm key="new" />} />
+        <Route path="/admin/notices/:noticeId/edit" element={<AdminNoticeEdit />} />
       </Routes>
     </div>
   );

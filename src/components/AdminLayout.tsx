@@ -9,13 +9,14 @@ import Icon from "./Icon";
 import logoOnly from "../assets/logoOnly.png";
 import "./AdminLayout.css";
 
-type AdminSection = "overview" | "participants" | "reviews" | "rounds" | "inquiries";
-const navItems: Array<{ label: string; href: string; key: AdminSection; icon: "chart" | "users" | "clip" | "flag" | "mail" }> = [
+type AdminSection = "overview" | "participants" | "reviews" | "rounds" | "inquiries" | "notices";
+const navItems: Array<{ label: string; href: string; key: AdminSection; icon: "chart" | "users" | "clip" | "flag" | "mail" | "bell" }> = [
   { label: "운영 현황", href: "/admin", key: "overview", icon: "chart" },
   { label: "참가자 관리", href: "/admin/participants", key: "participants", icon: "users" },
   { label: "기록 심사", href: "/admin/reviews", key: "reviews", icon: "clip" },
   { label: "회차 관리", href: "/admin/rounds", key: "rounds", icon: "flag" },
   { label: "질문 관리", href: "/admin/inquiries", key: "inquiries", icon: "mail" },
+  { label: "공지 관리", href: "/admin/notices", key: "notices", icon: "bell" },
 ];
 
 export default function AdminLayout({ active, children }: { active: AdminSection; children: ReactNode }) {
@@ -80,6 +81,7 @@ export default function AdminLayout({ active, children }: { active: AdminSection
       { label: "기록 심사", href: "/admin/reviews", icon: "clip", key: "reviews" },
       { label: "회차", href: "/admin/rounds", icon: "flag", key: "rounds" },
       { label: "질문", href: "/admin/inquiries", icon: "mail", key: "inquiries" },
-    ].map((item) => <Link key={item.key} to={item.href} className={active === item.key ? "is-active" : ""}><Icon n={item.icon as "chart" | "users" | "clip" | "flag" | "mail"} s={20} /><span>{item.label}</span></Link>)}</nav>
+      { label: "공지", href: "/admin/notices", icon: "bell", key: "notices" },
+    ].map((item) => <Link key={item.key} to={item.href} className={active === item.key ? "is-active" : ""}><Icon n={item.icon as "chart" | "users" | "clip" | "flag" | "mail" | "bell"} s={20} /><span>{item.label}</span></Link>)}</nav>
   </div>;
 }
