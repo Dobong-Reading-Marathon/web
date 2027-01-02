@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import Icon from "../components/Icon";
-import Tower from "../components/Tower";
+import homeMarathonImage from "../assets/home-reading-marathon.png";
 import AnnouncementBanner from "../components/AnnouncementBanner";
 import { PlainLayout } from "../components/UserLayout";
 import "./GuestHome.css";
@@ -22,7 +22,7 @@ export default function GuestHome() {
         <p>읽은 만큼 기록하고, 나만의 코스를 완주해 보세요.<br />도봉도서관 독서마라톤에서 새로운 독서 습관을 시작할 수 있어요.</p>
         <div className="guest-actions"><Link to="/login" className="guest-login-button">로그인하고 시작하기 <Icon n="arrow" s={18} /></Link><Link to="/rules" className="guest-rules-link">대회 안내 보기</Link></div>
       </div>
-      <div className="guest-hero-art" aria-hidden="true"><span className="guest-orbit guest-orbit-one" /><span className="guest-orbit guest-orbit-two" /><Tower w={390} /><span className="guest-art-caption">읽는 오늘이<br />완주의 기록이 돼요</span></div>
+      <div className="guest-hero-art guest-marathon-art"><img src={homeMarathonImage} alt="책의 흔적을 남기며 결승선으로 달리는 사람" /></div>
       </section>
     </div>
 

@@ -15,6 +15,7 @@ import AnnouncementBanner from "../components/AnnouncementBanner";
 import Icon from "../components/Icon";
 import type { IconName } from "../components/Icon";
 import Tower from "../components/Tower";
+import homeMarathonImage from "../assets/home-reading-marathon.png";
 import UserLayout from "../components/UserLayout";
 import "./home.css";
 
@@ -148,7 +149,7 @@ export default function Home() {
     {loadError && <p className="home-error" role="alert">{loadError}</p>}
     <div className="home-top">
       <AnnouncementBanner />
-      <section className="home-hero"><Tower w={440} /><div className="home-hero-copy">
+      <section className="home-hero"><img className="home-hero-image" src={homeMarathonImage} alt="책의 흔적을 남기며 결승선으로 달리는 사람" /><div className="home-hero-copy">
       <span className="home-tag">{progress?.course ? formatCourseName(progress.course) : "독서마라톤"}{progress?.course ? ` · ${formatCourseDistance(progress.course)}` : ""}</span>
       <h1>{name}님,<br />오늘도 한 쪽부터</h1>
       <p>{heroText}</p>
