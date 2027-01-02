@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import Icon, { type IconName } from "./Icon";
-import Tower from "./Tower";
+import libraryBook from "../assets/library-book.png";
 
 export type LibraryView = "cards" | "notes" | "books";
 
@@ -13,8 +13,8 @@ const VIEWS: { key: LibraryView; label: string; to: string; icon: IconName }[] =
 /** 내 서재 세 화면(카드형, 수첩형, 책별로 모아보기)의 공통 상단 */
 export default function LibraryHeader({ active }: { active: LibraryView }) {
   return (
-    <div className="page-banner library-banner">
-      <Tower w={380} />
+    <div className="page-banner page-banner--centered library-banner">
+      <img src={libraryBook} alt="" aria-hidden="true" className="decorative-illustration library-banner-book" />
       <div className="page-heading-row">
         <div>
           <h1 className="page-title">내 서재</h1>

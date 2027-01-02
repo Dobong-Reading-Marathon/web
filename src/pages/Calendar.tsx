@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import Chip from "../components/Chip";
 import Cover from "../components/Cover";
 import Icon from "../components/Icon";
-import Tower from "../components/Tower";
 import UserLayout from "../components/UserLayout";
+import calendarBanner from "../assets/calendar-banner.png";
 import { getCurrentEnrollment } from "../api/enrollments";
 import {
   getReadingCalendar,
@@ -175,12 +175,12 @@ export default function Calendar() {
   return (
     <UserLayout active="cal">
       <section className="content-section is-top">
-        <div className="page-banner">
-          <Tower w={380} />
+        <div className="page-banner page-banner--centered">
+          <img src={calendarBanner} alt="" aria-hidden="true" className="decorative-illustration banner-icon" />
           <div className="page-heading-row">
             <div>
               <h1 className="page-title">독서달력</h1>
-              <p className="page-description">날짜를 누르면 그 주 아래에 그날의 기록이 열려요.</p>
+              <p className="page-description">날짜를 눌러 그날의 독서기록을 확인해 보세요.</p>
             </div>
           </div>
         </div>

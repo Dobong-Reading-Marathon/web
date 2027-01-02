@@ -15,37 +15,29 @@
   background: #e7f2ec;
 }
 
-/* 초록 상자를 안쪽 여백만큼 양옆으로 넓혀, 제목과 버튼이 아래 목록의 양 끝과 같은 줄에 온다 */
-@media (min-width: 701px) {
-  .faq-main-hero { --hero-side: min(54px, 3vw); margin-inline: calc(var(--hero-side) * -1); padding-inline: var(--hero-side); }
+/* 자주 묻는 질문 배너: 내 서재처럼 제목 아래에 버튼, 폭은 다른 화면 배너와 같게 */
+/* 버튼 두 개는 같은 너비로, 버튼 줄의 양 끝은 제목의 양 끝과 맞춥니다. */
+.faq-main-banner .page-heading-row .page-title { grid-column: 1; }
+.faq-banner-tools { display: grid; grid-template-columns: 1fr 1fr; grid-column: 1; grid-row: 2; gap: 12px; margin-top: 8px; }
+.faq-banner-tools .button { padding: 0 10px; }
+.faq-main-banner > .faq-banner-mark { position: absolute; top: 50%; right: 121px; display: grid; width: 142px; height: 142px; place-items: center; border: 1px solid #c5dbcf; border-radius: 50%; color: #2f7d5f; background: #f5faf7; transform: translateY(-50%); }
+/* Q는 꼬리가 아래로 내려와서, 가운데에 보이도록 살짝 올린다 */
+.faq-banner-mark span { font-family: Georgia, serif; font-size: 92px; font-weight: 700; line-height: 1; transform: translateY(-.088em); }
+@container (min-width: 801px) {
+  .faq-main-banner { margin: 2px calc((100% - min(1200px, 100cqw - 80px)) / 2) 0; }
+}
+@container (max-width: 1200px) {
+  .faq-main-banner > .faq-banner-mark { right: 40px; }
+}
+@container (max-width: 800px) {
+  .faq-main-banner > .faq-banner-mark { top: 20px; right: 24px; width: 52px; height: 52px; transform: none; }
+  .faq-banner-mark span { font-size: 34px; }
 }
 
 .faq-hero-copy { position: relative; z-index: 1; }
 .faq-eyebrow { color: #458267; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
 .faq-hero h1 { margin: 12px 0 10px; font-size: clamp(36px, 5vw, 54px); line-height: 1.15; letter-spacing: -.055em; }
 .faq-hero p { margin: 0; color: #5d7166; font-size: 15px; }
-/* 왼쪽: Q 동그라미와 제목, 오른쪽: 버튼 2개 */
-.faq-main-hero { min-height: 190px; gap: 26px; }
-.faq-main-hero h1 { margin-bottom: 0; white-space: nowrap; }
-/* 위의 작은 글씨 때문에 제목이 아래로 처져 보여서 조금 올린다 */
-@media (min-width: 701px) {
-  .faq-main-hero .faq-hero-copy { margin-bottom: 16px; }
-  .faq-main-hero h1 { margin-top: 8px; }
-}
-.faq-hero-mark { display: grid; width: 104px; height: 104px; flex: none; place-items: center; border: 1px solid #c5dbcf; border-radius: 50%; color: #2f7d5f; background: #f5faf7; }
-/* Q는 꼬리가 아래로 내려와서, 가운데에 보이도록 살짝 올린다 */
-.faq-hero-mark span { font-family: Georgia, serif; font-size: 68px; font-weight: 700; line-height: 1; transform: translateY(-.088em); }
-.faq-hero-actions { display: grid; flex: none; grid-template-columns: 1fr 1fr; gap: 8px; margin-left: auto; }
-.faq-hero-actions a { min-height: 42px; padding: 0 18px; font-size: 14px; font-weight: 700; white-space: nowrap; transition: background-color .15s, border-color .15s; }
-.faq-hero-actions .faq-secondary-button { border-color: #b9d3c5; color: #2a6f54; }
-.faq-hero-actions .faq-secondary-button:hover { border-color: #2f7d5f; background: #f5faf7; }
-.faq-hero-actions .faq-primary-button { border-color: #2f7d5f; background: #2f7d5f; }
-.faq-hero-actions .faq-primary-button:hover { border-color: #256a4f; background: #256a4f; }
-
-/* 좁은 화면: 제목과 겹치지 않게 버튼을 위아래로 쌓는다 */
-@media (max-width: 960px) {
-  .faq-hero-actions { grid-template-columns: 1fr; }
-}
 
 .faq-board { margin-top: 44px; }
 .faq-board-heading > div > span { color: #6c8e7c; font-size: 10px; font-weight: 800; letter-spacing: .16em; }
@@ -75,7 +67,14 @@
 
 .faq-subpage-hero { justify-content: space-between; }
 .faq-subpage-hero > .faq-primary-button,
-.faq-subpage-hero > .faq-secondary-button { position: relative; z-index: 1; flex: 0 0 auto; min-height: 50px; padding: 0 28px; font-size: 15px; }
+.faq-subpage-hero > .faq-secondary-button { position: relative; z-index: 1; flex: 0 0 auto; width: 156px; min-height: 46px; padding: 0 10px; font-size: 15px; }
+/* 작은 글씨의 시작 위치를 큰 제목 첫 글자와 맞춥니다. */
+.faq-subpage-hero .faq-eyebrow { margin-left: 3px; }
+/* 오른쪽 버튼을 큰 제목과 같은 높이에 둡니다. */
+@media (min-width: 701px) {
+  .faq-subpage-hero > .faq-primary-button,
+  .faq-subpage-hero > .faq-secondary-button { top: 15px; }
+}
 .faq-my-questions-page { margin-top: 36px; padding: 28px; border: 1px solid #e2eae5; border-radius: 24px; background: #fff; }
 .faq-my-questions-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .faq-my-questions-title h2 { margin: 0; font-size: 20px; }
@@ -133,13 +132,6 @@ button.faq-my-question-head { cursor: pointer; }
   .faq-hero { min-height: 190px; padding: 30px 24px; border-radius: 22px; }
   .faq-hero h1 { font-size: 34px; }
   .faq-hero p { max-width: 70%; font-size: 12px; line-height: 1.6; }
-  .faq-main-hero { flex-wrap: wrap; align-content: center; gap: 20px 14px; }
-  .faq-main-hero .faq-eyebrow { font-size: 11px; letter-spacing: .04em; }
-  .faq-main-hero h1 { margin-top: 6px; font-size: clamp(25px, 8vw, 34px); }
-  .faq-hero-mark { width: 62px; height: 62px; }
-  .faq-hero-mark span { font-size: 40px; }
-  .faq-hero-actions { width: 100%; grid-template-columns: 1fr 1fr; margin: 0; }
-  .faq-hero-actions a { min-height: 46px; padding: 0 6px; }
   .faq-board { margin-top: 30px; }
   .faq-board-heading h2 { font-size: 21px; }
   .faq-filters { align-items: stretch; flex-direction: column; margin-top: 16px; }

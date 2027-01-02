@@ -1557,6 +1557,47 @@ body {
   height: auto;
   pointer-events: none;
 }
+/* 독서달력·대회 요강·내 서재 배너: 제목과 설명을 묶어 세로 가운데에 둡니다. */
+.page-banner.page-banner--centered .page-heading-row {
+  grid-template-rows: auto auto;
+  align-content: center;
+}
+.page-banner.page-banner--centered .page-heading-row .page-description {
+  align-self: start;
+  margin-top: 8px;
+}
+/* 설명 옆에 버튼이 있으면 둘의 가운데 높이를 맞춥니다. */
+@container (min-width:801px) {
+  .page-banner--centered .page-heading-row:has(> .action-group:not(:empty)) {
+    align-items: center;
+  }
+  .page-banner.page-banner--centered .page-heading-row:has(> .action-group:not(:empty)) .page-description {
+    align-self: center;
+    margin-top: 0;
+  }
+}
+/* 독서달력·대회 요강 배너 오른쪽 그림 */
+.page-banner .banner-icon.decorative-illustration {
+  top: 50%;
+  right: 121px;
+  bottom: auto;
+  width: 142px;
+  transform: translateY(-50%);
+}
+@container (max-width:1200px) {
+  .page-banner .banner-icon.decorative-illustration {
+    right: 40px;
+    opacity: 1;
+  }
+}
+@container (max-width:800px) {
+  .page-banner .banner-icon.decorative-illustration {
+    top: 20px;
+    right: 24px;
+    width: 52px;
+    transform: none;
+  }
+}
 /*
  * 배너 안 배치: 1행 제목, 2행 설명(왼쪽)·버튼(오른쪽).
  * 2행은 배너 아래쪽에 붙여서 화면마다 맨 아래 줄 위치가 같습니다.

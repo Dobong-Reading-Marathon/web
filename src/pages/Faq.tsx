@@ -31,15 +31,16 @@ export default function Faq() {
 
   const content = (
     <main className="faq-page">
-      <section className="faq-hero faq-main-hero">
-        <div className="faq-hero-mark" aria-hidden="true"><span>Q</span></div>
-        <div className="faq-hero-copy">
-          <span className="faq-eyebrow">도봉도서관 독서마라톤 안내</span>
-          <h1>자주 묻는 질문</h1>
-        </div>
-        <div className="faq-hero-actions">
-          <Link className="faq-secondary-button" to="/my-questions">내 질문 모아보기</Link>
-          <Link className="faq-primary-button" to="/my-questions/new">질문 추가하기</Link>
+      <section className="page-banner page-banner--centered faq-main-banner">
+        <div className="faq-banner-mark" aria-hidden="true"><span>Q</span></div>
+        <div className="page-heading-row">
+          <div>
+            <h1 className="page-title">자주 묻는 질문</h1>
+          </div>
+          <div className="faq-banner-tools">
+            <Link className="button" to="/my-questions">내 질문 모아보기</Link>
+            <Link className="button button--primary" to="/my-questions/new">질문 추가하기</Link>
+          </div>
         </div>
       </section>
 

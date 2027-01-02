@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Chip from "../components/Chip";
 import Icon from "../components/Icon";
 import UserLayout from "../components/UserLayout";
+import searchBanner from "../assets/search-banner.png";
 import {
   EDIT_LABELS, READING_STATUS_ORDER, isEditableRecord, readingStatusChip, readingStatusLabel,
 } from "../constants/readingStatus";
@@ -127,13 +128,9 @@ export default function Search() {
         <section className="search-hero">
           <div>
             <h1>통합 검색</h1>
-            <p>내 독서기록을 도서명, 저자, 출판사, 서평, 글귀로 찾아요.</p>
+            <p>기억나는 단어로 내 독서기록을 찾아보세요.</p>
           </div>
-          <div className="search-hero-art" aria-hidden="true">
-            <span className="search-book-back" />
-            <span className="search-book-front" />
-            <span className="search-book-small" />
-          </div>
+          <img src={searchBanner} alt="" aria-hidden="true" className="search-hero-icon" />
         </section>
 
         <section className="search-box" aria-label="검색">

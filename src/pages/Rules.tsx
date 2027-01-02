@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Chip from "../components/Chip.tsx";
 import Icon from "../components/Icon.tsx";
-import Tower from "../components/Tower.tsx";
 import UserLayout, { PlainLayout } from "../components/UserLayout.tsx";
+import rulesBanner from "../assets/rules-banner.png";
 import { formatCourseName, useCurrentRound } from "../api/currentRound.ts";
 import { getCurrentEnrollment, type CurrentEnrollment } from "../api/enrollments";
 import { CurrentUserApiError, getCurrentUser } from "../api/users";
@@ -57,13 +57,13 @@ export default function Rules() {
 
   const content = (
       <section className="content-section is-top">
-        <div className={`page-banner${authState === "guest" ? " guest-rules-banner" : ""}`}>
-          <Tower w={380} />
+        <div className="page-banner page-banner--centered">
+          <img src={rulesBanner} alt="" aria-hidden="true" className="decorative-illustration banner-icon" />
           <div className="page-heading-row">
             <div>
               <h1 className="page-title">대회 요강</h1>
               <p className="page-description">
-                운영 기간과 코스 기준, 작성 요령을 한눈에 확인해요.
+                운영 기간과 코스별 기준, 작성 요령을 확인해 보세요.
               </p>
             </div>
             {authState === "member" && <div className="action-group">
