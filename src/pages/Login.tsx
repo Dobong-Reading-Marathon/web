@@ -3,12 +3,14 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { PlainLayout } from "../components/UserLayout";
 import { login } from "../api/auth";
 import { storeAuthToken } from "../api/client";
+import { useCurrentRound } from "../api/currentRound";
 import loginTrack from "../assets/login-track.svg";
 import "./Login.css";
 
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { round } = useCurrentRound();
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [keepSignedIn, setKeepSignedIn] = useState(true);
@@ -51,7 +53,7 @@ export default function Login() {
       <main className="auth-page login-page">
         <section className="login-welcome login-welcome--track">
           <div className="login-welcome-content">
-            <span className="login-season-badge">2026 회차</span>
+            {round && <span className="login-season-badge">{round.year} 회차</span>}
             <h1>
               책과 함께
               <br />
