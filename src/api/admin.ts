@@ -203,23 +203,23 @@ export interface OfflineRegistrationRequest extends ExistingMemberEnrollRequest 
   writtenConsentConfirmed: boolean;
 }
 
-async function postEnrollment(path: string, request: unknown): Promise<OfflineEnrollmentResult> {
+async function sendJson<T>(method: "POST" | "PUT", path: string, request: unknown): Promise<T> {
   const response = await apiFetch(path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),
   });
   if (!response.ok) throw await readAdminError(response);
-  return response.json() as Promise<OfflineEnrollmentResult>;
+  return response.json() as Promise<T>;
 }
 
 /** 오프라인 접수자 등록 (F-0805). 회원 생성과 참가 신청을 한 번에 */
 export const registerOfflineMember = (roundId: number, request: OfflineRegistrationRequest) =>
-  postEnrollment(`/api/admin/rounds/${roundId}/offline-registrations`, request);
+  sendJson<OfflineEnrollmentResult>("POST", `/api/admin/rounds/${roundId}/offline-registrations`, request);
 
 /** 이미 가입한 회원의 참가 등록 (F-0805). 전화번호와 이름이 모두 맞아야 한다 */
 export const enrollExistingMember = (roundId: number, request: ExistingMemberEnrollRequest) =>
-  postEnrollment(`/api/admin/rounds/${roundId}/enrollments`, request);
+  sendJson<OfflineEnrollmentResult>("POST", `/api/admin/rounds/${roundId}/enrollments`, request);
 
 /** 가족 코스의 대표 전체. 구성원을 등록할 때 고른다 */
 export async function getAdminFamilyLeaders(roundId: number, courseId: number, signal?: AbortSignal): Promise<AdminParticipant[]> {
@@ -241,4 +241,71 @@ export async function exportAdminParticipants(options: { roundId: number; keywor
   const response = await apiFetch(`/api/admin/rounds/${options.roundId}/enrollments/export${query}`);
   if (!response.ok) throw await readAdminError(response);
   return response.blob();
+}
+
+export interface AdminRoundItem {
+  id: number;
+  year: number;
+  roundNo: number;
+  startDate: string;
+  endDate: string;
+  applyStart: string;
+  applyEnd: string;
+  /** 참가자 앱의 현재 회차와 같은 회차 */
+  current: boolean;
+}
+export interface AdminCourseItem {
+  id: number;
+  name: string;
+  family: boolean;
+  targetPages: number;
+  targetBooks: number;
+  targetReviews: number;
+  distanceKm: number;
+  sortOrder: number;
+  enrollmentCount: number;
+}
+export interface AdminRoundDetail {
+  id: number;
+  year: number;
+  roundNo: number;
+  startDate: string;
+  endDate: string;
+  applyStart: string;
+  applyEnd: string;
+  applyOpen: boolean;
+  /** 운영 종료일이 지났으면 true. 수정할 수 없다 */
+  ended: boolean;
+  awardText: string | null;
+  courses: AdminCourseItem[];
+}
+export interface RoundPeriodRequest {
+  startDate: string;
+  endDate: string;
+  applyStart: string;
+  applyEnd: string;
+  awardText: string | null;
+}
+export interface CourseRequest {
+  name: string;
+  family: boolean;
+  targetPages: number;
+  targetBooks: number;
+  targetReviews: number;
+}
+
+/** 회차 관리 (F-0806) */
+export const getAdminRounds = (signal?: AbortSignal) => requestJson<AdminRoundItem[]>("/api/admin/rounds", signal);
+export const getAdminRound = (roundId: number, signal?: AbortSignal) => requestJson<AdminRoundDetail>(`/api/admin/rounds/${roundId}`, signal);
+export const createAdminRound = (request: RoundPeriodRequest & { year: number; courses: CourseRequest[] }) =>
+  sendJson<AdminRoundDetail>("POST", "/api/admin/rounds", request);
+export const updateAdminRound = (roundId: number, request: RoundPeriodRequest) =>
+  sendJson<AdminRoundDetail>("PUT", `/api/admin/rounds/${roundId}`, request);
+export const addAdminCourse = (roundId: number, request: CourseRequest) =>
+  sendJson<AdminCourseItem>("POST", `/api/admin/rounds/${roundId}/courses`, request);
+export const updateAdminCourse = (courseId: number, request: CourseRequest & { sortOrder: number }) =>
+  sendJson<AdminCourseItem>("PUT", `/api/admin/courses/${courseId}`, request);
+export async function deleteAdminCourse(courseId: number): Promise<void> {
+  const response = await apiFetch(`/api/admin/courses/${courseId}`, { method: "DELETE" });
+  if (!response.ok) throw await readAdminError(response);
 }
