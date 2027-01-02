@@ -27,15 +27,24 @@
 /* 왼쪽: Q 동그라미와 제목, 오른쪽: 버튼 2개 */
 .faq-main-hero { min-height: 190px; gap: 26px; }
 .faq-main-hero h1 { margin-bottom: 0; white-space: nowrap; }
+/* 위의 작은 글씨 때문에 제목이 아래로 처져 보여서 조금 올린다 */
+@media (min-width: 701px) {
+  .faq-main-hero .faq-hero-copy { margin-bottom: 16px; }
+  .faq-main-hero h1 { margin-top: 8px; }
+}
 .faq-hero-mark { display: grid; width: 104px; height: 104px; flex: none; place-items: center; border: 1px solid #c5dbcf; border-radius: 50%; color: #2f7d5f; background: #f5faf7; }
-.faq-hero-mark span { font-family: Georgia, serif; font-size: 68px; font-weight: 700; line-height: 1; }
-.faq-hero-actions { display: flex; width: 330px; flex: none; gap: 8px; margin-left: auto; }
-.faq-hero-actions a { min-height: 46px; flex: 1; padding: 0 8px; font-size: 15px; white-space: nowrap; }
+/* Q는 꼬리가 아래로 내려와서, 가운데에 보이도록 살짝 올린다 */
+.faq-hero-mark span { font-family: Georgia, serif; font-size: 68px; font-weight: 700; line-height: 1; transform: translateY(-.088em); }
+.faq-hero-actions { display: grid; flex: none; grid-template-columns: 1fr 1fr; gap: 8px; margin-left: auto; }
+.faq-hero-actions a { min-height: 42px; padding: 0 18px; font-size: 14px; font-weight: 700; white-space: nowrap; transition: background-color .15s, border-color .15s; }
+.faq-hero-actions .faq-secondary-button { border-color: #b9d3c5; color: #2a6f54; }
+.faq-hero-actions .faq-secondary-button:hover { border-color: #2f7d5f; background: #f5faf7; }
+.faq-hero-actions .faq-primary-button { border-color: #2f7d5f; background: #2f7d5f; }
+.faq-hero-actions .faq-primary-button:hover { border-color: #256a4f; background: #256a4f; }
 
 /* 좁은 화면: 제목과 겹치지 않게 버튼을 위아래로 쌓는다 */
 @media (max-width: 960px) {
-  .faq-hero-actions { width: 160px; flex-direction: column; }
-  .faq-hero-actions a { flex: none; }
+  .faq-hero-actions { grid-template-columns: 1fr; }
 }
 
 .faq-board { margin-top: 44px; }
@@ -129,8 +138,8 @@ button.faq-my-question-head { cursor: pointer; }
   .faq-main-hero h1 { margin-top: 6px; font-size: clamp(25px, 8vw, 34px); }
   .faq-hero-mark { width: 62px; height: 62px; }
   .faq-hero-mark span { font-size: 40px; }
-  .faq-hero-actions { width: 100%; flex-direction: row; margin: 0; }
-  .faq-hero-actions a { flex: 1; }
+  .faq-hero-actions { width: 100%; grid-template-columns: 1fr 1fr; margin: 0; }
+  .faq-hero-actions a { min-height: 46px; padding: 0 6px; }
   .faq-board { margin-top: 30px; }
   .faq-board-heading h2 { font-size: 21px; }
   .faq-filters { align-items: stretch; flex-direction: column; margin-top: 16px; }
