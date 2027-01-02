@@ -72,7 +72,6 @@ export interface BookRegistrationRequest {
   isbn?: string;
   publisher?: string;
   publishYear?: number;
-  children: boolean;
   libraryOwned: boolean;
   registrationNo: string;
   // 등록번호를 넣은 방식 (PHOTO: 바코드 스캔, MANUAL: 직접 입력)

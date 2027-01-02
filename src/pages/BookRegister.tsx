@@ -82,7 +82,6 @@ export default function BookRegister() {
   // 스캔으로 넣은 번호. 손으로 고치면 달라져서 직접 입력으로 저장된다
   const [scannedNo, setScannedNo] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [isChildrenBook, setIsChildrenBook] = useState(false);
   const [isbn, setIsbn] = useState("");
   const [showIsbnInput, setShowIsbnInput] = useState(false);
   const [message, setMessage] = useState("");
@@ -174,8 +173,7 @@ export default function BookRegister() {
     setRegistrationNo("");
     setScannedNo("");
     setScannerOpen(false);
-    setIsChildrenBook(false);
-  }
+      }
 
   function startCamera() {
     setScannerOpen(false);
@@ -286,9 +284,9 @@ export default function BookRegister() {
     setIsbn(book.isbn);
 
     setRegistrationNo("");
+        
     setScannedNo("");
     setScannerOpen(false);
-    setIsChildrenBook(false);
 
     clearResult();
   }
@@ -423,7 +421,6 @@ export default function BookRegister() {
         ...(normalizedIsbn ? { isbn: normalizedIsbn } : {}),
         ...(selectedBook?.publisher ? { publisher: selectedBook.publisher } : {}),
         coverUrl: selectedBook?.coverUrl ?? null,
-        children: isChildrenBook,
         libraryOwned: Boolean(registrationNo.trim()),
         registrationNo: registrationNo.trim(),
         registrationInputType: scannedNo && registrationNo.trim() === scannedNo ? "PHOTO" : "MANUAL",
@@ -756,18 +753,6 @@ export default function BookRegister() {
               <p className="register-helper-text">
                 도서 등록번호를 입력하면 도봉도서관 소장도서로 등록돼요.
               </p>
-
-              <label className="register-checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={isChildrenBook}
-                  onChange={(event) => setIsChildrenBook(event.target.checked)}
-                />
-                <span>
-                  <strong>아동도서예요</strong> · 아동·가족 코스에서 2권을
-                  1권으로 환산해요
-                </span>
-              </label>
 
               {!isRegistered && message && (
                 <p className="register-message" role="status">

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { PlainLayout } from "../components/UserLayout";
 import { useNavigate } from "react-router-dom";
 import { AuthApiError, getConsentForm, signup, type ConsentForm } from "../api/auth";
+import { getPrivacyPolicy, type PrivacyPolicy } from "../api/privacyPolicy";
 import { storeAuthToken } from "../api/client";
 import "./Signup.css";
 
@@ -94,6 +95,9 @@ export default function Signup() {
   const [message, setMessage] = useState("");
   const [consentForm, setConsentForm] = useState<ConsentForm | null>(null);
   const [consentFormError, setConsentFormError] = useState("");
+  const [privacyPolicy, setPrivacyPolicy] = useState<PrivacyPolicy | null>(null);
+  const [privacyPolicyError, setPrivacyPolicyError] = useState("");
+  const [privacyPolicyRetry, setPrivacyPolicyRetry] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
@@ -116,11 +120,26 @@ export default function Signup() {
     return () => controller.abort();
   }, [loadConsentForm]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    setPrivacyPolicy(null);
+    setPrivacyPolicyError("");
+    getPrivacyPolicy(undefined, controller.signal)
+      .then((policy) => {
+        if (controller.signal.aborted) return;
+        setPrivacyPolicy(policy);
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setPrivacyPolicyError(error instanceof Error ? error.message : "개인정보 처리방침을 불러오지 못했어요.");
+      });
+    return () => controller.abort();
+  }, [privacyPolicyRetry]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!consentForm) {
-      setMessage(consentFormError || "개인정보 수집·이용 동의문을 불러오는 중이에요. 잠시 후 다시 시도해 주세요.");
+    if (!consentForm || !privacyPolicy) {
+      setMessage(consentFormError || privacyPolicyError || "개인정보 동의문과 처리방침을 불러오는 중이에요. 잠시 후 다시 시도해 주세요.");
       return;
     }
 
@@ -152,6 +171,7 @@ export default function Signup() {
         adultConfirmed: true,
         reminderAgreed,
         consentFormVersion: consentForm.version,
+        privacyPolicyVersion: privacyPolicy.version,
       });
       storeAuthToken(session.token, true);
       navigate("/join");
@@ -160,10 +180,11 @@ export default function Signup() {
         if (error.code === "LOGIN_ID_TAKEN") {
           setErrors((current) => ({ ...current, loginId: "이미 사용 중인 아이디예요. 다른 아이디를 입력해 주세요." }));
           return;
-        } else if (error.code === "PRIVACY_POLICY_OUTDATED") {
+        } else if (error.code === "PRIVACY_POLICY_OUTDATED" || error.code === "CONSENT_FORM_OUTDATED") {
           setPrivacyAgreed(false);
           setErrors((current) => ({ ...current, privacyAgreed: "변경된 처리방침을 확인하고 다시 동의해 주세요." }));
           await loadConsentForm();
+          setPrivacyPolicyRetry((value) => value + 1);
         } else if (error.fieldErrors.length > 0) {
           setErrors((current) => ({
             ...current,
@@ -393,7 +414,7 @@ export default function Signup() {
                 </p>
               )}
 
-              <button className="signup-submit-button" type="submit" disabled={isSubmitting || !consentForm}>
+              <button className="signup-submit-button" type="submit" disabled={isSubmitting || !consentForm || !privacyPolicy}>
                 {isSubmitting ? "가입 중…" : "가입하기"}
               </button>
 
@@ -407,6 +428,7 @@ export default function Signup() {
             </form>
           </section>
 
+          <div className="signup-privacy-stack">
           <aside className="auth-panel privacy-panel">
             <h2>개인정보 수집·이용 동의문</h2>
             <p className="privacy-intro">
@@ -428,6 +450,22 @@ export default function Signup() {
               홈으로 돌아가기
             </Link>
           </aside>
+          <section className="auth-panel signup-policy-panel" aria-labelledby="signup-policy-heading">
+            <h2 id="signup-policy-heading">개인정보 처리방침</h2>
+            {privacyPolicy && <p className="privacy-intro">시행일 {privacyPolicy.effectiveFrom} · 버전 {privacyPolicy.version}{!privacyPolicy.inEffect && " · 시행 예정"}</p>}
+            {privacyPolicyError && <div className="signup-policy-error" role="alert"><p>{privacyPolicyError}</p><button type="button" onClick={() => setPrivacyPolicyRetry((value) => value + 1)}>다시 불러오기</button></div>}
+            {privacyPolicy && <>
+              <p className="signup-policy-summary-title">주요 내용 요약</p>
+              <ul className="signup-policy-summary">
+                <li>회원 관리와 도서관 서비스 제공을 위해 개인정보를 이용해요.</li>
+                <li>이름, 연락처, 아이디 등 가입 정보와 참가·도서·독서기록을 수집해요.</li>
+                <li>개인정보는 회원 탈퇴 시까지 보유해요.</li>
+              </ul>
+              <p className="signup-policy-summary-note">수집 항목과 권리, 처리 방법은 전문에서 확인해 주세요.</p>
+              <Link className="signup-policy-full-link" to="/privacy-policy">개인정보 처리방침 전문 보기</Link>
+            </>}
+          </section>
+          </div>
         </div>
       </main>
     </PlainLayout>

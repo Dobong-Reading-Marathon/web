@@ -572,6 +572,13 @@
     max-width: 270px;
     font-size: 13px;
   }
+  .home-hero .home-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .home-hero .home-button {
+    width: min(100%, 240px);
+  }
   .home-book {
     flex-basis: 72%;
     min-width: 0;
