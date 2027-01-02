@@ -32,7 +32,8 @@ import AdminReviews from "./pages/AdminReviews.tsx";
 import AdminRounds from "./pages/AdminRounds.tsx";
 import AdminInquiries from "./pages/AdminInquiries.tsx";
 import AdminInquiryAnswer from "./pages/AdminInquiryAnswer.tsx";
-import AdminFaqCreate from "./pages/AdminFaqCreate.tsx";
+import AdminFaqs from "./pages/AdminFaqs.tsx";
+import AdminFaqForm from "./pages/AdminFaqForm.tsx";
 import AdminNotices from "./pages/AdminNotices.tsx";
 import AdminNoticeForm from "./pages/AdminNoticeForm.tsx";
 import AdminLogin from "./pages/AdminLogin.tsx";
@@ -97,6 +98,12 @@ function AdminNoticeEdit() {
   return <AdminNoticeForm key={noticeId} editId={noticeId} />;
 }
 
+// FAQ를 바꿔 열 때 앞 FAQ의 입력이 남지 않도록 key로 화면을 새로 만듭니다.
+function AdminFaqEdit() {
+  const { faqId } = useParams();
+  return <AdminFaqForm key={faqId} editId={faqId} />;
+}
+
 export default function App() {
   return (
     <div className="app-shell app-shell--full">
@@ -136,7 +143,9 @@ export default function App() {
         <Route path="/admin/rounds" element={<AdminRounds />} />
         <Route path="/admin/inquiries" element={<AdminInquiries />} />
         <Route path="/admin/inquiries/:inquiryId" element={<AdminInquiryAnswer />} />
-        <Route path="/admin/faqs/new" element={<AdminFaqCreate />} />
+        <Route path="/admin/faqs" element={<AdminFaqs />} />
+        <Route path="/admin/faqs/new" element={<AdminFaqForm key="new" />} />
+        <Route path="/admin/faqs/:faqId/edit" element={<AdminFaqEdit />} />
         <Route path="/admin/notices" element={<AdminNotices />} />
         <Route path="/admin/notices/new" element={<AdminNoticeForm key="new" />} />
         <Route path="/admin/notices/:noticeId/edit" element={<AdminNoticeEdit />} />
