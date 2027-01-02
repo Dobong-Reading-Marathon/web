@@ -292,26 +292,6 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
       : "입력을 지웠어요.");
   }
 
-  async function handleCopy() {
-    const text = `${selectedBook?.title ?? ""}\n${draft.quote}\n${draft.review}`;
-
-    try {
-      await navigator.clipboard.writeText(text);
-      setMessage("기록 본문을 클립보드에 복사했어요.");
-    } catch {
-      setMessage("복사할 수 없어요. 브라우저 권한이나 보안 연결을 확인해 주세요.");
-    }
-  }
-
-  function handleOpenMail() {
-    const title = selectedBook?.title ?? "";
-    const subject = encodeURIComponent(`독서기록 사본 - ${title}`);
-    const body = encodeURIComponent(
-      `${title}\n읽은 쪽: ${draft.startPage}–${draft.endPage}\n\n글귀:\n${draft.quote}\n\n서평:\n${draft.review}`,
-    );
-    window.location.href = `mailto:?subject=${subject}&body=${body}`;
-  }
-
   return (
     <UserLayout active="lib">
       <main className="record-page">
@@ -605,27 +585,6 @@ export default function ReadingRecord({ editId }: { editId?: number }) {
               <p className="record-small-note">
                 보완요청이 오면 코멘트를 확인하고 고쳐서 다시 제출해요. 저장한 기록도 서평을 500자 이상 채우면 제출할 수 있어요.
               </p>
-            </section>
-
-            <section className="record-panel record-email-panel">
-              <h2>이메일 사본 보내기</h2>
-              <p>서평을 담당자 메일로도 보낼 수 있어요.</p>
-              <div className="record-side-actions">
-                <button
-                  className="record-button record-button-outline record-button-small"
-                  type="button"
-                  onClick={handleOpenMail}
-                >
-                  ✉ 메일 앱 열기
-                </button>
-                <button
-                  className="record-button record-button-outline record-button-small"
-                  type="button"
-                  onClick={handleCopy}
-                >
-                  ▢ 본문 복사
-                </button>
-              </div>
             </section>
 
             <section className="record-panel record-delete-panel">
