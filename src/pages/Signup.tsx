@@ -121,7 +121,7 @@ export default function Signup() {
   const [agreementDialog, setAgreementDialog] = useState<"consent" | "policy" | "all" | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
-  const allAgreed = adultConfirmed && privacyAgreed && policyAgreed && reminderAgreed;
+  const allAgreed = adultConfirmed && privacyAgreed && policyAgreed;
 
   const loadConsentForm = useCallback(async (signal?: AbortSignal) => {
     setConsentForm(null);
@@ -398,7 +398,6 @@ export default function Signup() {
                         setAdultConfirmed(false);
                         setPrivacyAgreed(false);
                         setPolicyAgreed(false);
-                        setReminderAgreed(false);
                       }
                       setErrors((current) => ({ ...current, adultConfirmed: "", privacyAgreed: "", policyAgreed: "" }));
                       setMessage("");
@@ -406,8 +405,8 @@ export default function Signup() {
                   />
                   <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
                   <span className="signup-consent-copy">
-                    <span><strong>전체 동의합니다</strong></span>
-                    <small>필수 및 선택 항목에 모두 동의해요.</small>
+                    <span><strong>필수 항목에 모두 동의합니다</strong></span>
+                    <small>필수 약관과 만 19세 이상 확인에 동의해요.</small>
                   </span>
                 </label>
 
@@ -481,11 +480,11 @@ export default function Signup() {
         {agreementDialog && createPortal(<div className="signup-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAgreementDialog(null); }}>
           <section className="signup-agreement-dialog" role="dialog" aria-modal="true" aria-labelledby="signup-dialog-title">
             <header className="signup-agreement-dialog-header">
-              <h2 id="signup-dialog-title">{agreementDialog === "all" ? "약관 전체 동의" : agreementDialog === "consent" ? "개인정보 수집·이용 동의문" : "개인정보 처리방침"}</h2>
+              <h2 id="signup-dialog-title">{agreementDialog === "all" ? "필수 항목 동의" : agreementDialog === "consent" ? "개인정보 수집·이용 동의문" : "개인정보 처리방침"}</h2>
               <button type="button" aria-label="창 닫기" onClick={() => setAgreementDialog(null)}>×</button>
             </header>
             <div className="signup-agreement-dialog-body">
-              {agreementDialog === "all" && <p className="signup-dialog-all-note">전체 동의하면 아래 두 문서와 만 19세 이상 확인, 선택 항목인 독서 독려 알림까지 함께 동의돼요.</p>}
+              {agreementDialog === "all" && <p className="signup-dialog-all-note">아래 필수 약관과 만 19세 이상 확인에 동의해요. 독서 독려 알림은 선택 항목이라 따로 선택할 수 있어요.</p>}
               {(agreementDialog === "consent" || agreementDialog === "all") && <section className="signup-dialog-document">
                 <h3>개인정보 수집·이용 동의문</h3>
                 <p className="signup-agreement-meta">{consentForm ? `시행일 ${consentForm.effectiveFrom} · 버전 ${consentForm.version}` : consentFormError || "동의문을 불러오는 중이에요."}</p>
@@ -508,11 +507,10 @@ export default function Signup() {
                   setAdultConfirmed(true);
                   setPrivacyAgreed(true);
                   setPolicyAgreed(true);
-                  setReminderAgreed(true);
                 }
                 setErrors((current) => ({ ...current, adultConfirmed: "", privacyAgreed: "", policyAgreed: "" }));
                 setAgreementDialog(null);
-              }}>{agreementDialog === "all" ? "전체 동의" : "동의하고 체크"}</button>
+              }}>{agreementDialog === "all" ? "필수 항목에 동의" : "동의하고 체크"}</button>
             </footer>
           </section>
         </div>, document.body)}
