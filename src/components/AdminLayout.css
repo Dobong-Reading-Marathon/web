@@ -154,6 +154,33 @@
     }
 }
 
+/* ---------- Tablet: 메뉴 6개가 한 줄에 들어가게 줄인다 ---------- */
+@media (max-width: 960px) {
+    .admin-header {
+        gap: 10px;
+        padding: 0 14px;
+    }
+
+    .admin-brand {
+        gap: 8px;
+        font-size: 14px;
+    }
+
+    .admin-brand small,
+    .admin-header-tools > span {
+        display: none;
+    }
+
+    .admin-nav > a {
+        padding: 0 7px;
+        font-size: 13px;
+    }
+
+    .admin-header-tools button {
+        padding: 0 12px;
+    }
+}
+
 /* ---------- Mobile ---------- */
 @media (max-width: 760px) {
     .admin-header {
@@ -196,7 +223,7 @@
         bottom: 0;
         z-index: 10;
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
+        grid-template-columns: repeat(6, 1fr);
         min-height: 60px;
         padding: 6px 6px max(6px, env(safe-area-inset-bottom));
         border-top: 1px solid #e0e8e3;
