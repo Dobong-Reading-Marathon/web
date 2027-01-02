@@ -77,12 +77,8 @@ function getSignupErrors(values: {
     errors.passwordConfirm = "비밀번호가 일치하지 않아요.";
   }
 
-  if (
-    !values.loanMemberNo.trim() ||
-    values.loanMemberNo.length > 30 ||
-    !/^[A-Za-z0-9-]+$/.test(values.loanMemberNo.trim())
-  ) {
-    errors.loanMemberNo = "대출회원번호를 숫자, 영문, 하이픈으로 30자 이내 입력해 주세요.";
+  if (!/^\d{1,20}$/.test(values.loanMemberNo)) {
+    errors.loanMemberNo = "대출회원번호는 숫자만 입력해 주세요.";
   }
 
   if (!values.privacyAgreed) {
@@ -216,7 +212,7 @@ export default function Signup() {
         if (error.code === "LOGIN_ID_TAKEN") {
           setErrors((current) => ({ ...current, loginId: "이미 사용 중인 아이디예요. 다른 아이디를 입력해 주세요." }));
           return;
-        } else if (error.code === "PRIVACY_POLICY_OUTDATED" || error.code === "CONSENT_FORM_OUTDATED") {
+        } else if (error.status === 409 || error.code === "PRIVACY_POLICY_OUTDATED" || error.code === "CONSENT_FORM_OUTDATED") {
           setPrivacyAgreed(false);
           setPolicyAgreed(false);
           setErrors((current) => ({ ...current, privacyAgreed: "변경된 처리방침을 확인하고 다시 동의해 주세요." }));
@@ -368,15 +364,17 @@ export default function Signup() {
                 <input
                   type="text"
                   autoComplete="off"
-                  maxLength={30}
+                  inputMode="numeric"
+                  maxLength={20}
                   value={loanMemberNo}
                   onChange={(event) => {
-                    setLoanMemberNo(event.target.value);
+                    setLoanMemberNo(event.target.value.replace(/\D/g, "").slice(0, 20));
                     setErrors((current) => ({ ...current, loanMemberNo: "" }));
                     setMessage("");
                   }}
                   aria-invalid={Boolean(errors.loanMemberNo)}
                 />
+                <small className="signup-hint">회원번호는 회원카드, 모바일회원증, 리브로피어2(어플)에서 확인 가능합니다.</small>
                 {errors.loanMemberNo && (
                   <small className="signup-error">{errors.loanMemberNo}</small>
                 )}
@@ -416,7 +414,7 @@ export default function Signup() {
                     <label className="signup-consent-row">
                       <input type="checkbox" checked={adultConfirmed} onChange={(event) => { setAdultConfirmed(event.target.checked); setErrors((current) => ({ ...current, adultConfirmed: "" })); setMessage(""); }} aria-invalid={Boolean(errors.adultConfirmed)} />
                       <span className="signup-custom-checkbox" aria-hidden="true"><span className="signup-checkbox-mark">✓</span></span>
-                      <span className="signup-consent-copy"><span><strong>만 19세 이상입니다</strong><em>필수</em></span><small>청소년(중·고등학생)은 청소년실 [청소년 독서 인증제]에 참여할 수 있어요.</small></span>
+                      <span className="signup-consent-copy"><span><strong>만 19세 이상입니다</strong><em>필수</em></span><small>만 19세 미만은 3층 디지털라운지 청소년독서인증제를 이용</small></span>
                     </label>
                     {errors.adultConfirmed && <small className="signup-error">{errors.adultConfirmed}</small>}
                   </div>
