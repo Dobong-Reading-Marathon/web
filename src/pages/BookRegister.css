@@ -479,26 +479,6 @@
   pointer-events: none;
 }
 
-.register-checkbox-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: #39443e;
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.register-checkbox-row strong {
-  color: #17231f;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.register-checkbox-row input {
-  margin: 1px 0 0;
-  accent-color: #17634f;
-}
-
 .register-extra-info {
   margin: 0;
   color: #17634f;
@@ -550,12 +530,13 @@
   }
 
   .register-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     margin-top: 22px;
   }
 
   .register-left-column {
+    min-width: 0;
     gap: 14px;
   }
 }

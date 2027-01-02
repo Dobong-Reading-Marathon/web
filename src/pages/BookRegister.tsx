@@ -75,7 +75,6 @@ export default function BookRegister() {
   const [author, setAuthor] = useState("");
   const [pages, setPages] = useState("");
   const [registrationNo, setRegistrationNo] = useState("");
-  const [isChildrenBook, setIsChildrenBook] = useState(false);
   const [isbn, setIsbn] = useState("");
   const [showIsbnInput, setShowIsbnInput] = useState(false);
   const [message, setMessage] = useState("");
@@ -165,7 +164,6 @@ export default function BookRegister() {
     setPages("");
     setIsbn("");
     setRegistrationNo("");
-    setIsChildrenBook(false);
   }
 
   function startCamera() {
@@ -276,7 +274,6 @@ export default function BookRegister() {
     setIsbn(book.isbn);
 
     setRegistrationNo("");
-    setIsChildrenBook(false);
 
     clearResult();
   }
@@ -411,7 +408,6 @@ export default function BookRegister() {
         ...(normalizedIsbn ? { isbn: normalizedIsbn } : {}),
         ...(selectedBook?.publisher ? { publisher: selectedBook.publisher } : {}),
         coverUrl: selectedBook?.coverUrl ?? null,
-        children: isChildrenBook,
         libraryOwned: Boolean(registrationNo.trim()),
         registrationNo: registrationNo.trim(),
       });
@@ -724,18 +720,6 @@ export default function BookRegister() {
               <p className="register-helper-text">
                 도서 등록번호를 입력하면 도봉도서관 소장도서로 등록돼요.
               </p>
-
-              <label className="register-checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={isChildrenBook}
-                  onChange={(event) => setIsChildrenBook(event.target.checked)}
-                />
-                <span>
-                  <strong>아동도서예요</strong> · 아동·가족 코스에서 2권을
-                  1권으로 환산해요
-                </span>
-              </label>
 
               {!isRegistered && message && (
                 <p className="register-message" role="status">

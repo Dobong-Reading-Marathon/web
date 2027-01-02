@@ -24,6 +24,7 @@ export interface SignupRequest {
   adultConfirmed: true;
   reminderAgreed: boolean;
   consentFormVersion: number;
+  privacyPolicyVersion: number;
 }
 
 export interface ConsentForm {

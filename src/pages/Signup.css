@@ -112,6 +112,12 @@
   margin-top: 46px;
 }
 
+.signup-privacy-stack {
+  min-width: 0;
+  display: grid;
+  gap: 18px;
+}
+
 .auth-panel {
   min-width: 0;
   border-radius: 23px;
@@ -332,6 +338,74 @@
   background: #e6f2ec;
 }
 
+.signup-policy-panel {
+  min-width: 0;
+  padding: 23px;
+  background: #f0f6f2;
+}
+
+.signup-policy-panel h2 {
+  margin: 0;
+  font-size: 22.5px;
+}
+
+.signup-policy-summary-title {
+  margin: 18px 0 8px;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.signup-policy-summary {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-left: 20px;
+  color: #59665e;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.signup-policy-summary-note {
+  margin: 12px 0 0;
+  color: #77817c;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.signup-policy-full-link {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 15px;
+  padding: 0 16px;
+  border: 1px solid #87958c;
+  border-radius: 999px;
+  color: #102d25 !important;
+  background: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.signup-policy-error {
+  padding: 12px;
+  border-radius: 10px;
+  color: #9a3025;
+  background: #fff1ef;
+  font-size: 13.5px;
+}
+
+.signup-policy-error p {
+  margin: 0 0 8px;
+}
+
+.signup-policy-error button {
+  border: 0;
+  color: #28654f;
+  background: transparent;
+  font-weight: 700;
+}
+
 .privacy-intro {
   margin: 12px 0 17px;
   color: #77817c;
@@ -389,6 +463,11 @@
     grid-template-columns: 1fr;
     gap: 16px;
     margin-top: 22px;
+  }
+
+  .signup-policy-panel {
+    padding: 18px;
+    border-radius: 18px;
   }
 
   .privacy-panel {
